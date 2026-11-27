@@ -1,0 +1,62 @@
+{
+  "SUPER_ADMIN": [
+    "/",
+    "/deals",
+    "/accounts",
+    "/leads",
+    "/activities",
+    "/projects",
+    "/timesheets",
+    "/tickets",
+    "/contracts",
+    "/invoices",
+    "/campaigns",
+    "/workflows",
+    "/team",
+    "/audit"
+  ],
+  "SALES_MANAGER": [
+    "/",
+    "/deals",
+    "/accounts",
+    "/leads",
+    "/activities",
+    "/contracts",
+    "/campaigns",
+    "/team"
+  ],
+  "SALES_REP": [
+    "/",
+    "/deals",
+    "/accounts",
+    "/leads",
+    "/activities",
+    "/contracts"
+  ],
+  "PROJECT_MANAGER": [
+    "/",
+    "/projects",
+    "/timesheets",
+    "/accounts",
+    "/activities",
+    "/tickets"
+  ],
+  "SUPPORT_AGENT": [
+    "/",
+    "/tickets",
+    "/accounts",
+    "/activities"
+  ],
+  "FINANCE_ADMIN": [
+    "/",
+    "/invoices",
+    "/accounts",
+    "/contracts",
+    "/deals"
+  ],
+  "CLIENT_USER": [
+    "/portal",
+    "/portal/invoices",
+    "/portal/tickets"
+  ]
+}

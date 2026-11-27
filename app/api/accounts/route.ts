@@ -1,0 +1,155 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { prisma } from '@/lib/prisma';
+import { getCurrentSession } from '@/lib/auth';
+
+// GET all accounts
+export async function GET() {
+  try {
+    const accounts = await prisma.organization.findMany({
+      include: {
+        contacts: true,
+        accountManager: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    return NextResponse.json({ accounts });
+  } catch (error) {
+    return NextResponse.json({ error: 'Failed to fetch accounts' }, { status: 500 });
+  }
+}
+
+// CREATE account
+export async function POST(req: NextRequest) {
+  try {
+    const session = await getCurrentSession();
+    const body = await req.json();
+    const { name, domain, industry, tier, annualRevenue, phone, city, country, contactName, contactEmail } = body;
+
+    if (!name) {
+      return NextResponse.json({ error: 'Company name is required' }, { status: 400 });
+    }
+
+    const org = await prisma.organization.create({
+      data: {
+        name,
+        domain: domain || `${name.toLowerCase().replace(/[^a-z0-9]/g, '')}.com`,
+        industry: industry || 'Technology',
+        tier: tier || 'TIER_2_MIDMARKET',
+        annualRevenue: parseFloat(annualRevenue) || 0,
+        phone,
+        city: city || 'San Francisco',
+        country: country || 'United States',
+        accountManagerId: session.id,
+        status: 'ACTIVE',
+      },
+    });
+
+    // Create primary contact if provided
+    if (contactName && contactEmail) {
+      const parts = contactName.trim().split(' ');
+      const firstName = parts[0] || 'Primary';
+      const lastName = parts.slice(1).join(' ') || 'Contact';
+
+      await prisma.contact.create({
+        data: {
+          organizationId: org.id,
+          firstName,
+          lastName,
+          email: contactEmail,
+          isPrimary: true,
+          status: 'ACTIVE',
+        },
+      });
+    }
+
+    // Record in Audit Trail
+    await prisma.auditLog.create({
+      data: {
+        userId: session.id,
+        entityType: 'ORGANIZATION',
+        entityId: org.id,
+        action: 'CREATE',
+        details: `Created new client organization "${org.name}" (${org.tier})`,
+      },
+    });
+
+    return NextResponse.json({ success: true, organization: org });
+  } catch (error) {
+    console.error('Error creating organization:', error);
+    return NextResponse.json({ error: 'Failed to create organization' }, { status: 500 });
+  }
+}
+
+// UPDATE account
+export async function PATCH(req: NextRequest) {
+  try {
+    const session = await getCurrentSession();
+    const body = await req.json();
+    const { id, name, industry, tier, annualRevenue, status } = body;
+
+    if (!id) {
+      return NextResponse.json({ error: 'Organization id is required' }, { status: 400 });
+    }
+
+    const updateData: any = {};
+    if (name) updateData.name = name;
+    if (industry) updateData.industry = industry;
+    if (tier) updateData.tier = tier;
+    if (annualRevenue !== undefined) updateData.annualRevenue = parseFloat(annualRevenue);
+    if (status) updateData.status = status;
+
+    const org = await prisma.organization.update({
+      where: { id },
+      data: updateData,
+    });
+
+    // Record in Audit Trail
+    await prisma.auditLog.create({
+      data: {
+        userId: session.id,
+        entityType: 'ORGANIZATION',
+        entityId: org.id,
+        action: 'UPDATE',
+        details: `Updated client organization "${org.name}" details`,
+      },
+    });
+
+    return NextResponse.json({ success: true, organization: org });
+  } catch (error) {
+    console.error('Error updating organization:', error);
+    return NextResponse.json({ error: 'Failed to update organization' }, { status: 500 });
+  }
+}
+
+// DELETE account
+export async function DELETE(req: NextRequest) {
+  try {
+    const session = await getCurrentSession();
+    const { searchParams } = new URL(req.url);
+    const id = searchParams.get('id');
+
+    if (!id) {
+      return NextResponse.json({ error: 'Organization id is required' }, { status: 400 });
+    }
+
+    const org = await prisma.organization.delete({
+      where: { id },
+    });
+
+    // Record in Audit Trail
+    await prisma.auditLog.create({
+      data: {
+        userId: session.id,
+        entityType: 'ORGANIZATION',
+        entityId: id,
+        action: 'DELETE',
+        details: `Deleted client organization "${org.name}"`,
+      },
+    });
+
+    return NextResponse.json({ success: true, id });
+  } catch (error) {
+    console.error('Error deleting organization:', error);
+    return NextResponse.json({ error: 'Failed to delete organization' }, { status: 500 });
+  }
+}
