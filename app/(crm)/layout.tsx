@@ -21,7 +21,12 @@ export default async function CRMLayout({
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar currentRole={session.role} currentUserName={session.name} />
+      <Navbar
+        currentRole={session.role}
+        currentUserName={session.name}
+        currentUserEmail={session.email}
+        currentUserTitle={session.title || undefined}
+      />
       <div className="flex flex-1">
         <Sidebar currentRole={session.role} allowedRoutes={allowedRoutes} />
         <main className="flex-1 p-8 overflow-y-auto max-w-7xl mx-auto w-full">

@@ -5,11 +5,16 @@ import { ClientInvoicesList } from '@/components/portal/ClientInvoicesList';
 
 export const revalidate = 0;
 
-export default async function ClientInvoicesPage() {
+export default async function ClientInvoicesPage({
+  searchParams,
+}: {
+  searchParams?: { orgId?: string };
+}) {
   const session = await getCurrentSession();
+  const effectiveOrgId = searchParams?.orgId || session.organizationId;
 
   const clientOrg = await prisma.organization.findFirst({
-    where: session.organizationId ? { id: session.organizationId } : undefined,
+    where: effectiveOrgId ? { id: effectiveOrgId } : undefined,
     include: {
       invoices: {
         include: {

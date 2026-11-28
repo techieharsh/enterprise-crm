@@ -5,11 +5,16 @@ import { ClientTicketsList } from '@/components/portal/ClientTicketsList';
 
 export const revalidate = 0;
 
-export default async function ClientTicketsPage() {
+export default async function ClientTicketsPage({
+  searchParams,
+}: {
+  searchParams?: { orgId?: string };
+}) {
   const session = await getCurrentSession();
+  const effectiveOrgId = searchParams?.orgId || session.organizationId;
 
   const clientOrg = await prisma.organization.findFirst({
-    where: session.organizationId ? { id: session.organizationId } : undefined,
+    where: effectiveOrgId ? { id: effectiveOrgId } : undefined,
     include: {
       tickets: {
         include: {

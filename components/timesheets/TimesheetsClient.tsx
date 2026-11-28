@@ -25,11 +25,6 @@ interface TimeEntry {
   };
 }
 
-interface TaskOption {
-  id: string;
-  title: string;
-  projectName: string;
-}
 
 interface UserOption {
   id: string;

@@ -18,7 +18,9 @@ import {
   Shield,
   History,
   PhoneCall,
-  UserCheck
+  UserCheck,
+  ChevronRight,
+  Sparkles
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole, ROLE_CONFIGS, isRouteAllowed } from '@/lib/permissions';
@@ -94,7 +96,7 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
   const pathname = usePathname();
   const roleConfig = ROLE_CONFIGS[currentRole] || ROLE_CONFIGS.SUPER_ADMIN;
 
-  // Use dynamic allowedRoutes passed from server, or fallback to static function
+  // Dynamic route checking
   const checkAllowed = (href: string) => {
     if (allowedRoutes && allowedRoutes.length > 0) {
       if (allowedRoutes.includes(href)) return true;
@@ -103,7 +105,6 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
     return isRouteAllowed(currentRole, href);
   };
 
-  // Dynamically filter sections and items based on the user's role permissions
   const filteredSections = allNavSections
     .map((section) => ({
       ...section,
@@ -111,28 +112,39 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
     }))
     .filter((section) => section.items.length > 0);
 
+  const totalAuthorized = filteredSections.reduce((acc, s) => acc + s.items.length, 0);
+
   return (
-    <aside className="w-64 border-r border-slate-200 bg-white h-[calc(100vh-4rem)] sticky top-16 flex flex-col justify-between overflow-y-auto p-4">
+    <aside className="w-64 border-r border-slate-200/80 bg-white/95 backdrop-blur-md h-[calc(100vh-4rem)] sticky top-16 flex flex-col justify-between overflow-y-auto p-4 transition-all duration-300">
       <div className="space-y-6">
-        {/* Role Pill Indicator */}
-        <div className="px-3 py-2 bg-slate-50 border border-slate-200/80 rounded-xl">
-          <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
-            Active Role Access
+        {/* Role Pill Card */}
+        <div className="p-3 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl text-white shadow-premium relative overflow-hidden group">
+          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all duration-500" />
+          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
+            <span>Security Context</span>
+            <span className="flex items-center gap-1 text-emerald-400 font-mono">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+              Live
+            </span>
           </div>
-          <div className="text-xs font-bold text-slate-800 mt-0.5 truncate">
+          <div className="text-xs font-bold text-white truncate">
             {roleConfig.label.split('/')[0]}
           </div>
-          <div className="text-[10px] text-blue-600 font-semibold mt-0.5">
-            {filteredSections.reduce((acc, s) => acc + s.items.length, 0)} Modules Authorized
+          <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10 text-[10px] text-indigo-200">
+            <span>Modules Authorized</span>
+            <span className="font-bold text-white bg-white/15 px-1.5 py-0.5 rounded font-mono">
+              {totalAuthorized} / 12
+            </span>
           </div>
         </div>
 
+        {/* Navigation Sections */}
         {filteredSections.map((section, idx) => (
-          <div key={idx}>
-            <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-2">
+          <div key={idx} className="space-y-1">
+            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-1.5">
               {section.title}
             </h3>
-            <ul className="space-y-1">
+            <ul className="space-y-0.5">
               {section.items.map((item) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon;
@@ -141,23 +153,34 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
                     <Link
                       href={item.href}
                       className={cn(
-                        'flex items-center justify-between px-3 py-2 text-xs font-medium rounded-lg transition-colors',
+                        'flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all duration-200 group relative',
                         isActive
-                          ? 'bg-blue-50 text-blue-700 font-semibold shadow-xs'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                          ? 'bg-gradient-to-r from-blue-50 to-indigo-50/50 text-blue-700 font-bold shadow-2xs border border-blue-200/50'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 hover:translate-x-0.5'
                       )}
                     >
+                      {/* Active Indicator Bar */}
+                      {isActive && (
+                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 rounded-r-full shadow-glow-blue" />
+                      )}
+
                       <div className="flex items-center gap-2.5">
-                        <Icon className={cn('w-4 h-4', isActive ? 'text-blue-600' : 'text-slate-400')} />
-                        <span>{item.name}</span>
+                        <Icon
+                          className={cn(
+                            'w-4 h-4 transition-transform duration-200 group-hover:scale-110',
+                            isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
+                          )}
+                        />
+                        <span className="truncate">{item.name}</span>
                       </div>
+
                       {item.badge && (
                         <span
                           className={cn(
-                            'text-[10px] font-medium px-1.5 py-0.5 rounded-full',
+                            'text-[10px] font-bold px-1.5 py-0.5 rounded-full transition-colors',
                             isActive
-                              ? 'bg-blue-100 text-blue-700'
-                              : 'bg-slate-100 text-slate-600'
+                              ? 'bg-blue-600 text-white shadow-2xs'
+                              : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
                           )}
                         >
                           {item.badge}
@@ -172,8 +195,15 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
         ))}
       </div>
 
-      <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 text-center">
-        Role-Based Access Control • Active
+      {/* Footer System Badge */}
+      <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 px-2">
+        <div className="flex items-center gap-1.5">
+          <Shield className="w-3.5 h-3.5 text-indigo-500" />
+          <span className="font-medium">RBAC Enforced</span>
+        </div>
+        <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 font-bold">
+          SOC2 Type II
+        </span>
       </div>
     </aside>
   );

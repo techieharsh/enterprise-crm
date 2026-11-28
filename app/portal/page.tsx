@@ -17,9 +17,37 @@ import {
 
 export const revalidate = 0;
 
-export default async function ClientPortalDashboard() {
-  // Grab the first organization (sample client: Apex Technologies)
-  const clientOrg = await prisma.organization.findFirst({
+export default async function ClientPortalDashboard({
+  searchParams,
+}: {
+  searchParams?: { orgId?: string };
+}) {
+  const orgId = searchParams?.orgId;
+  const clientOrg = (orgId
+    ? await prisma.organization.findUnique({
+        where: { id: orgId },
+        include: {
+          projects: {
+            include: {
+              milestones: true,
+              tasks: true,
+            },
+          },
+          invoices: {
+            include: {
+              items: true,
+              payments: true,
+            },
+            orderBy: { createdAt: 'desc' },
+          },
+          tickets: {
+            include: { messages: true },
+            orderBy: { createdAt: 'desc' },
+          },
+          contracts: true,
+        },
+      })
+    : null) || (await prisma.organization.findFirst({
     include: {
       projects: {
         include: {
@@ -40,7 +68,7 @@ export default async function ClientPortalDashboard() {
       },
       contracts: true,
     },
-  });
+  }));
 
   if (!clientOrg) {
     return <div>No client account found.</div>;

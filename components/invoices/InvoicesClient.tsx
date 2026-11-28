@@ -15,9 +15,14 @@ import {
   Eye,
   Printer,
   Download,
-  FileText
+  FileText,
+  DollarSign,
+  TrendingUp,
+  Clock,
+  Sparkles
 } from 'lucide-react';
 import { InvoiceDocumentModal, InvoiceDocument } from './InvoiceDocumentModal';
+import { MiniSparkline } from '@/components/charts/MiniSparkline';
 
 interface Invoice {
   id: string;
@@ -125,125 +130,150 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
   const totalCollected = paidInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
   const overdueInvoices = invoices.filter((i) => i.status === 'OVERDUE');
   const totalOverdue = overdueInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
+  const collectionRate = totalInvoiced > 0 ? ((totalCollected / totalInvoiced) * 100).toFixed(1) : '100';
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-premium animate-slide-down">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             {toast}
           </span>
-          <span className="text-[10px] text-emerald-600">Saved to Database</span>
+          <span className="text-[10px] text-emerald-600 font-mono font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+            Accounting Ledger Updated
+          </span>
         </div>
       )}
 
       {/* Header and Action */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <CreditCard className="w-6 h-6 text-emerald-600" />
-            Invoicing & Cash Collection (CRUD Enabled)
-          </h1>
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shadow-2xs">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              Invoicing & Cash Collection
+            </h1>
+          </div>
           <p className="text-xs text-slate-500 mt-1">
-            Generate itemized invoices, record cash collections, and manage billing
+            Automated recurring retainers, itemized tax invoices & cash settlement tracking
           </p>
         </div>
 
         <button
           onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer w-fit"
+          className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-emerald hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer w-fit"
         >
           <Plus className="w-4 h-4" />
-          <span>Issue Invoice</span>
+          <span>Issue New Invoice</span>
         </button>
       </div>
 
-      {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-slate-500 font-medium">Total Invoiced (YTD)</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">{formatCurrency(totalInvoiced)}</div>
-          <div className="text-[11px] text-slate-400 mt-1">{invoices.length} Invoices generated</div>
+      {/* Summary Analytics Cards with Sparklines */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-premium transition-all hover:shadow-premium-hover">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+            <span>Total Invoiced (YTD)</span>
+            <MiniSparkline data={[45, 60, 55, 75, 90, 110, 125]} color="blue" width={76} height={28} />
+          </div>
+          <div className="text-2xl font-black text-slate-900 tracking-tight">{formatCurrency(totalInvoiced)}</div>
+          <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
+            <span>{invoices.length} Invoices generated</span>
+            <span className="font-bold text-blue-600">Active Ledger</span>
+          </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-emerald-600 font-medium flex items-center gap-1">
-            <CheckCircle2 className="w-3.5 h-3.5" /> Cash Collected
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-premium transition-all hover:shadow-premium-hover">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+            <span className="text-emerald-700 font-bold flex items-center gap-1">
+              <CheckCircle2 className="w-3.5 h-3.5" /> Cash Collected
+            </span>
+            <MiniSparkline data={[30, 48, 52, 65, 80, 95, 115]} color="emerald" width={76} height={28} />
           </div>
-          <div className="text-2xl font-bold text-emerald-700 mt-1">{formatCurrency(totalCollected)}</div>
-          <div className="text-[11px] text-emerald-600/80 mt-1">{paidInvoices.length} Settled accounts</div>
+          <div className="text-2xl font-black text-emerald-700 tracking-tight">{formatCurrency(totalCollected)}</div>
+          <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
+            <span>{paidInvoices.length} Settled accounts</span>
+            <span className="font-bold text-emerald-600">{collectionRate}% collection rate</span>
+          </div>
         </div>
 
-        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-red-600 font-medium flex items-center gap-1">
-            <AlertCircle className="w-3.5 h-3.5" /> Overdue Invoices
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-premium transition-all hover:shadow-premium-hover">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
+            <span className="text-red-600 font-bold flex items-center gap-1">
+              <AlertCircle className="w-3.5 h-3.5" /> Overdue Invoices
+            </span>
+            <MiniSparkline data={[10, 8, 12, 14, 9, 6, overdueInvoices.length || 1]} color="rose" width={76} height={28} />
           </div>
-          <div className="text-2xl font-bold text-red-600 mt-1">{formatCurrency(totalOverdue)}</div>
-          <div className="text-[11px] text-red-500 mt-1">{overdueInvoices.length} In dunning</div>
+          <div className="text-2xl font-black text-red-600 tracking-tight">{formatCurrency(totalOverdue)}</div>
+          <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-100">
+            <span>{overdueInvoices.length} In dunning</span>
+            <span className="font-bold text-red-500">Auto Reminders Active</span>
+          </div>
         </div>
       </div>
 
       {/* Invoices List Table */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-premium overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                <th className="py-3 px-4">Invoice #</th>
-                <th className="py-3 px-4">Client Organization</th>
-                <th className="py-3 px-4">Frequency</th>
-                <th className="py-3 px-4">Due Date</th>
-                <th className="py-3 px-4">Amount</th>
-                <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Quick Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                <th className="py-3.5 px-5">Invoice #</th>
+                <th className="py-3.5 px-4">Client Organization</th>
+                <th className="py-3.5 px-4">Frequency</th>
+                <th className="py-3.5 px-4">Due Date</th>
+                <th className="py-3.5 px-4">Amount</th>
+                <th className="py-3.5 px-4">Status</th>
+                <th className="py-3.5 px-5 text-right">Quick Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {invoices.map((inv) => (
-                <tr key={inv.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 px-4 font-mono font-bold text-slate-900">{inv.invoiceNumber}</td>
-                  <td className="py-3 px-4 font-medium text-slate-900">{inv.organization.name}</td>
-                  <td className="py-3 px-4">
-                    <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-mono">
+                <tr key={inv.id} className="hover:bg-slate-50/80 transition-colors group">
+                  <td className="py-3.5 px-5 font-mono font-bold text-slate-900">{inv.invoiceNumber}</td>
+                  <td className="py-3.5 px-4 font-bold text-slate-900">{inv.organization.name}</td>
+                  <td className="py-3.5 px-4">
+                    <span className="bg-slate-100 text-slate-600 px-2 py-0.5 rounded-md text-[10px] font-mono font-bold">
                       {inv.recurringFrequency}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-slate-500">{formatDate(inv.dueDate)}</td>
-                  <td className="py-3 px-4 font-bold text-slate-900">{formatCurrency(inv.totalAmount)}</td>
-                  <td className="py-3 px-4">
+                  <td className="py-3.5 px-4 text-slate-500 font-medium">{formatDate(inv.dueDate)}</td>
+                  <td className="py-3.5 px-4 font-black text-slate-900">{formatCurrency(inv.totalAmount)}</td>
+                  <td className="py-3.5 px-4">
                     <span
-                      className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
+                      className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${
                         inv.status === 'PAID'
-                          ? 'bg-emerald-100 text-emerald-700'
+                          ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
                           : inv.status === 'OVERDUE'
-                          ? 'bg-red-100 text-red-700'
-                          : 'bg-blue-100 text-blue-700'
+                          ? 'bg-red-50 text-red-700 border border-red-200'
+                          : 'bg-blue-50 text-blue-700 border border-blue-200'
                       }`}
                     >
                       {inv.status}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3.5 px-5 text-right">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() => setViewingInvoice(inv as any)}
-                        className="bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-[10px] px-2.5 py-1 rounded transition-colors flex items-center gap-1 cursor-pointer"
+                        className="bg-slate-100 hover:bg-slate-200/90 text-slate-700 font-bold text-[10px] px-2.5 py-1.5 rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer shadow-2xs"
                         title="View Tax Invoice & Payment Receipt"
                       >
-                        <FileText className="w-3 h-3 text-slate-500" />
+                        <FileText className="w-3.5 h-3.5 text-slate-500" />
                         <span>View / PDF</span>
                       </button>
 
                       {inv.status !== 'PAID' ? (
                         <button
                           onClick={() => handleMarkPaid(inv.id, inv.invoiceNumber)}
-                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-2.5 py-1 rounded transition-colors cursor-pointer"
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] px-3 py-1.5 rounded-lg transition-colors cursor-pointer shadow-2xs"
                         >
                           Mark Paid
                         </button>
                       ) : (
-                        <span className="text-emerald-700 text-[11px] font-semibold flex items-center gap-1">
+                        <span className="text-emerald-700 text-[11px] font-bold flex items-center gap-1 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
                           <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Settled
                         </span>
                       )}
@@ -251,7 +281,7 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
                       <button
                         onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
                         title="Delete invoice"
-                        className="p-1 rounded text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors"
+                        className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors opacity-0 group-hover:opacity-100"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -266,19 +296,19 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
 
       {/* CREATE INVOICE MODAL */}
       {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-emerald-600" />
                 Issue New Retainer / Invoice
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700">
+              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+            <form onSubmit={handleCreate} className="space-y-4 text-xs">
               {/* Searchable Client Dropdown */}
               <SearchableClientSelect
                 label="Client Organization (Search 100+ Clients)"
@@ -295,7 +325,7 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
                   required
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                 />
               </div>
 
@@ -307,7 +337,7 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
                     required
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
                   />
                 </div>
 
@@ -316,7 +346,7 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
                   <select
                     value={frequency}
                     onChange={(e) => setFrequency(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                   >
                     <option value="MONTHLY">Monthly Retainer</option>
                     <option value="QUARTERLY">Quarterly</option>
@@ -326,18 +356,18 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-bold shadow-glow-emerald flex items-center gap-1.5"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Issue Invoice

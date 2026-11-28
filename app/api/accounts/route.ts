@@ -85,7 +85,7 @@ export async function PATCH(req: NextRequest) {
   try {
     const session = await getCurrentSession();
     const body = await req.json();
-    const { id, name, industry, tier, annualRevenue, status } = body;
+    const { id, name, industry, tier, annualRevenue, status, city, country } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Organization id is required' }, { status: 400 });
@@ -97,6 +97,8 @@ export async function PATCH(req: NextRequest) {
     if (tier) updateData.tier = tier;
     if (annualRevenue !== undefined) updateData.annualRevenue = parseFloat(annualRevenue);
     if (status) updateData.status = status;
+    if (city !== undefined) updateData.city = city;
+    if (country !== undefined) updateData.country = country;
 
     const org = await prisma.organization.update({
       where: { id },

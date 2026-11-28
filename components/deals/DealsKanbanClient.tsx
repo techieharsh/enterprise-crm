@@ -14,8 +14,14 @@ import {
   Trash2, 
   Loader2, 
   CheckCircle2,
-  X
+  X,
+  TrendingUp,
+  Sparkles,
+  ArrowUpRight,
+  Filter,
+  DollarSign
 } from 'lucide-react';
+import { MiniSparkline } from '@/components/charts/MiniSparkline';
 
 interface Stage {
   id: string;
@@ -138,38 +144,102 @@ export function DealsKanbanClient({
   };
 
   const totalValue = deals.reduce((acc, d) => acc + d.value, 0);
+  const weightedValue = deals.reduce((acc, d) => {
+    const stage = stages.find((s) => s.id === d.stageId);
+    const prob = stage ? stage.probability / 100 : 0.5;
+    return acc + d.value * prob;
+  }, 0);
+  const avgDealSize = deals.length > 0 ? totalValue / deals.length : 0;
+  const highProbabilityDeals = deals.filter((d) => {
+    const stage = stages.find((s) => s.id === d.stageId);
+    return stage && stage.probability >= 70;
+  });
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-premium animate-slide-down">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
             {toast}
           </span>
-          <span className="text-[10px] text-emerald-600">Saved to Database</span>
+          <span className="text-[10px] text-emerald-600 font-mono font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+            Database Synchronized
+          </span>
         </div>
       )}
 
-      {/* Header and New Deal Action */}
+      {/* Header and Quick Actions */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
-            <KanbanSquare className="w-6 h-6 text-blue-600" />
-            Interactive Sales Pipeline (CRUD Enabled)
-          </h1>
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shadow-2xs">
+              <KanbanSquare className="w-5 h-5" />
+            </div>
+            <h1 className="text-2xl font-black text-slate-900 tracking-tight">
+              Interactive Sales Pipeline & Deals
+            </h1>
+          </div>
           <p className="text-xs text-slate-500 mt-1">
-            Create deals, change stages on the fly, edit values, and track revenue ({formatCurrency(totalValue)} pipeline)
+            Real-time drag, stage progression & weighted revenue forecast across active deals
           </p>
         </div>
 
         <button
           onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer w-fit"
+          className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer w-fit"
         >
           <Plus className="w-4 h-4" />
-          <span>New Deal</span>
+          <span>New Deal Opportunity</span>
         </button>
+      </div>
+
+      {/* Pipeline Analytics KPI Ribbon */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
+            <span>Total Pipeline Value</span>
+            <DollarSign className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-xl font-black text-slate-900">{formatCurrency(totalValue)}</div>
+          <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-1 mt-1">
+            <ArrowUpRight className="w-3 h-3" />
+            {deals.length} active opportunities
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
+            <span>Weighted Forecast</span>
+            <Sparkles className="w-4 h-4 text-indigo-600" />
+          </div>
+          <div className="text-xl font-black text-slate-900">{formatCurrency(weightedValue)}</div>
+          <div className="text-[10px] text-slate-500 font-medium mt-1">
+            Factoring stage win probabilities
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
+            <span>Average Deal Size</span>
+            <TrendingUp className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="text-xl font-black text-slate-900">{formatCurrency(avgDealSize)}</div>
+          <div className="text-[10px] text-blue-600 font-bold mt-1">
+            Enterprise Tier Avg
+          </div>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+          <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
+            <span>High-Probability Deals</span>
+            <CheckCircle2 className="w-4 h-4 text-purple-600" />
+          </div>
+          <div className="text-xl font-black text-slate-900">{highProbabilityDeals.length} Deals</div>
+          <div className="text-[10px] text-purple-600 font-bold mt-1">
+            ≥70% probability to close
+          </div>
+        </div>
       </div>
 
       {/* Kanban Board Columns */}
@@ -181,39 +251,46 @@ export function DealsKanbanClient({
           return (
             <div
               key={stage.id}
-              className="w-80 flex-shrink-0 bg-slate-100/80 rounded-xl p-3 flex flex-col max-h-[calc(100vh-14rem)] border border-slate-200"
+              className="w-80 flex-shrink-0 bg-slate-100/70 rounded-2xl p-3.5 flex flex-col max-h-[calc(100vh-16rem)] border border-slate-200/80 shadow-premium"
             >
               {/* Column Header */}
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200">
+              <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-200/80">
                 <div>
                   <div className="flex items-center gap-2">
                     <span
-                      className="w-2.5 h-2.5 rounded-full"
+                      className="w-2.5 h-2.5 rounded-full ring-2 ring-white shadow-2xs"
                       style={{ backgroundColor: stage.color }}
                     />
-                    <h3 className="font-bold text-xs text-slate-800">{stage.name}</h3>
-                    <span className="text-[10px] font-semibold bg-slate-200 text-slate-600 px-1.5 py-0.2 rounded-full">
+                    <h3 className="font-extrabold text-xs text-slate-900">{stage.name}</h3>
+                    <span className="text-[10px] font-bold bg-white text-slate-700 px-2 py-0.5 rounded-full border border-slate-200/80 shadow-2xs">
                       {stageDeals.length}
                     </span>
                   </div>
-                  <div className="text-[11px] font-semibold text-slate-500 mt-1">
-                    {formatCurrency(stageTotal)}
+                  <div className="text-[11px] font-bold text-slate-600 mt-1 flex items-center gap-1.5">
+                    <span>{formatCurrency(stageTotal)}</span>
+                    <span className="text-[10px] font-normal text-slate-400">({stage.probability}% win rate)</span>
                   </div>
                 </div>
               </div>
 
               {/* Deal Cards Container */}
-              <div className="space-y-2.5 overflow-y-auto pr-1 flex-1">
+              <div className="space-y-3 overflow-y-auto pr-1 flex-1">
                 {stageDeals.length === 0 ? (
-                  <div className="h-24 flex items-center justify-center border-2 border-dashed border-slate-200 rounded-lg text-slate-400 text-[11px]">
-                    No deals in this stage
+                  <div className="h-28 flex items-center justify-center border-2 border-dashed border-slate-200 rounded-xl text-slate-400 text-[11px] font-medium bg-white/40">
+                    No active deals in stage
                   </div>
                 ) : (
                   stageDeals.map((deal) => (
                     <div
                       key={deal.id}
-                      className="bg-white p-3.5 rounded-lg border border-slate-200/90 shadow-xs hover:shadow-md transition-all space-y-2.5 group"
+                      className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-premium hover:-translate-y-0.5 transition-all duration-200 space-y-3 group relative overflow-hidden"
                     >
+                      {/* Left accent bar on hover */}
+                      <div
+                        className="absolute left-0 top-0 bottom-0 w-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                        style={{ backgroundColor: stage.color }}
+                      />
+
                       <div className="flex items-start justify-between gap-2">
                         <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
                           {deal.title}
@@ -221,27 +298,27 @@ export function DealsKanbanClient({
                         <button
                           onClick={() => handleDeleteDeal(deal.id, deal.title)}
                           title="Delete deal"
-                          className="text-slate-300 hover:text-red-500 p-0.5 rounded transition-colors"
+                          className="text-slate-300 hover:text-red-500 p-1 rounded transition-colors opacity-0 group-hover:opacity-100"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-600">
-                        <Building2 className="w-3.5 h-3.5 text-slate-400 flex-shrink-0" />
-                        <span className="truncate">{deal.organization.name}</span>
+                      <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                        <Building2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                        <span className="truncate font-medium">{deal.organization.name}</span>
                       </div>
 
-                      {/* Quick Stage Dropdown (Live Stage Move) */}
+                      {/* Stage Dropdown & Value */}
                       <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span className="font-bold text-slate-900 text-xs">
+                        <span className="font-extrabold text-slate-900 text-xs">
                           {formatCurrency(deal.value)}
                         </span>
                         <select
                           aria-label={`Change stage for ${deal.title}`}
                           value={deal.stageId}
                           onChange={(e) => handleStageChange(deal.id, e.target.value)}
-                          className="text-[10px] bg-slate-50 border border-slate-200 rounded px-1.5 py-0.5 font-semibold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer"
+                          className="text-[10px] bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer transition-colors"
                         >
                           {stages.map((s) => (
                             <option key={s.id} value={s.id}>
@@ -261,22 +338,22 @@ export function DealsKanbanClient({
 
       {/* CREATE DEAL MODAL */}
       {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-blue-600" />
                 Create New Opportunity Deal
               </h2>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-slate-700"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateDeal} className="space-y-3.5 text-xs">
+            <form onSubmit={handleCreateDeal} className="space-y-4 text-xs">
               <div>
                 <label className="block font-bold text-slate-700 mb-1">Deal Title</label>
                 <input
@@ -285,7 +362,7 @@ export function DealsKanbanClient({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Enterprise Cloud Migration Retainer"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
 
@@ -304,7 +381,7 @@ export function DealsKanbanClient({
                   <select
                     value={newStageId}
                     onChange={(e) => setNewStageId(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                   >
                     {stages.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -321,7 +398,7 @@ export function DealsKanbanClient({
                     required
                     value={newValue}
                     onChange={(e) => setNewValue(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
                   />
                 </div>
               </div>
@@ -331,7 +408,7 @@ export function DealsKanbanClient({
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                 >
                   <option value="HYBRID_RETAINER">Hybrid Retainer</option>
                   <option value="SAAS_SUBSCRIPTION">SaaS Subscription</option>
@@ -339,18 +416,18 @@ export function DealsKanbanClient({
                 </select>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-glow-blue flex items-center gap-1.5"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Create Deal
