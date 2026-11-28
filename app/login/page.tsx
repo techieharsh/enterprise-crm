@@ -2,16 +2,18 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { 
-  Building2, 
-  ShieldCheck, 
-  Users, 
-  ArrowRight, 
-  Lock, 
-  Mail, 
-  CheckCircle2, 
+import {
+  Building2,
+  ShieldCheck,
+  Users,
+  ArrowRight,
+  Lock,
+  Mail,
+  CheckCircle2,
   Briefcase,
-  KeyRound
+  KeyRound,
+  Eye,
+  EyeOff
 } from 'lucide-react';
 
 export default function LoginPage() {
@@ -22,6 +24,8 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const [showPassword, setShowPassword] = useState(false);
+
   const staffProfiles = [
     { name: 'Alex Vance', email: 'alex.vance@company.com', role: 'Super Admin', dept: 'Executive / CEO', color: 'from-blue-600 to-indigo-600' },
     { name: 'Sarah Jenkins', email: 'sarah.j@company.com', role: 'Sales Manager', dept: 'VP of Sales', color: 'from-emerald-600 to-teal-600' },
@@ -31,19 +35,24 @@ export default function LoginPage() {
   ];
 
   const clientProfiles = [
+    { name: 'Radhika Hospital Contact', email: 'radhikahospital33@gmail.com', company: 'Radhika Hospital (Mid-Market Tier 2)' },
     { name: 'Apex Technologies Contact', email: 'david.smith@apextechnologies.com', company: 'Apex Technologies (Enterprise Tier 1)' },
     { name: 'Vanguard Labs Contact', email: 'sarah.johnson@vanguardlabs.com', company: 'Vanguard Labs (Mid-Market Tier 2)' },
     { name: 'Omni Cloud Contact', email: 'jennifer.williams@omnicloud.com', company: 'Omni Cloud Systems (Enterprise Tier 1)' },
   ];
 
-  const handleLogin = async (targetEmail: string) => {
+  const handleLogin = async (targetEmail: string, explicitPassword?: string) => {
     setLoading(true);
     setError(null);
     try {
+      const payload: { email: string; password?: string } = { email: targetEmail };
+      if (explicitPassword !== undefined) {
+        payload.password = explicitPassword;
+      }
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: targetEmail }),
+        body: JSON.stringify(payload),
       });
 
       const data = await res.json();
@@ -72,7 +81,7 @@ export default function LoginPage() {
             Enterprise CRM & Portal
           </h1>
           <p className="text-sm text-slate-400 mt-1.5">
-            50 Team Members • 105+ Active Clients • Dual-Sided Operations
+            Active Clients • Dual-Sided Operations
           </p>
         </div>
 
@@ -82,25 +91,23 @@ export default function LoginPage() {
           <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
             <button
               onClick={() => { setTab('staff'); setError(null); }}
-              className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${
-                tab === 'staff'
+              className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${tab === 'staff'
                   ? 'border-blue-600 text-blue-700 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
+                }`}
             >
               <ShieldCheck className="w-4 h-4 text-blue-600" />
-              <span>Staff Login (50 Members)</span>
+              <span>Staff Login</span>
             </button>
             <button
               onClick={() => { setTab('client'); setError(null); }}
-              className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${
-                tab === 'client'
+              className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${tab === 'client'
                   ? 'border-emerald-600 text-emerald-700 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
-              }`}
+                }`}
             >
               <Briefcase className="w-4 h-4 text-emerald-600" />
-              <span>Client Portal (100+ Clients)</span>
+              <span>Client Portal</span>
             </button>
           </div>
 
@@ -115,7 +122,7 @@ export default function LoginPage() {
             <form
               onSubmit={(e) => {
                 e.preventDefault();
-                if (email) handleLogin(email);
+                if (email) handleLogin(email, password);
               }}
               className="space-y-4"
             >
@@ -137,18 +144,29 @@ export default function LoginPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
-                  Password
-                </label>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
+                    Password
+                  </label>
+                  <span className="text-[10px] text-slate-400 font-medium">Default: demo123</span>
+                </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    type={showPassword ? 'text' : 'password'}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800"
+                    className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800"
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                    title={showPassword ? "Hide password" : "Show password"}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
                 </div>
               </div>
 

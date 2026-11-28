@@ -1,6 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
+import { getCurrentSession } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import {
   Briefcase,
@@ -22,7 +23,15 @@ export default async function ClientPortalDashboard({
 }: {
   searchParams?: { orgId?: string };
 }) {
-  const orgId = searchParams?.orgId;
+  const session = await getCurrentSession();
+  const isClientUser = session.role === 'CLIENT_USER';
+
+  // SECURITY: If user is an actual client user, enforce their own organizationId strictly!
+  // Prevent any URL query parameter tampering.
+  const orgId = isClientUser
+    ? (session.organizationId || undefined)
+    : (searchParams?.orgId || session.organizationId || undefined);
+
   const clientOrg = (orgId
     ? await prisma.organization.findUnique({
         where: { id: orgId },
@@ -95,14 +104,14 @@ export default async function ClientPortalDashboard({
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href={`/portal/invoices?orgId=${clientOrg.id}`}
+              href={isClientUser ? '/portal/invoices' : `/portal/invoices?orgId=${clientOrg.id}`}
               className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2"
             >
               <CreditCard className="w-4 h-4" />
               Pay Invoices
             </Link>
             <Link
-              href={`/portal/tickets?orgId=${clientOrg.id}`}
+              href={isClientUser ? '/portal/tickets' : `/portal/tickets?orgId=${clientOrg.id}`}
               className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-white/10 transition-all flex items-center gap-2"
             >
               <LifeBuoy className="w-4 h-4" />
@@ -201,7 +210,7 @@ export default async function ClientPortalDashboard({
             <h2 className="text-base font-bold text-slate-900">Billing Statements & Invoices</h2>
             <p className="text-xs text-slate-500">View and settle retainers and service invoices</p>
           </div>
-          <Link href={`/portal/invoices?orgId=${clientOrg.id}`} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
+          <Link href={isClientUser ? '/portal/invoices' : `/portal/invoices?orgId=${clientOrg.id}`} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
             View All Statements <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -239,7 +248,7 @@ export default async function ClientPortalDashboard({
                   <td className="py-3 px-4 text-right">
                     {inv.status !== 'PAID' ? (
                       <Link
-                        href={`/portal/invoices?orgId=${clientOrg.id}&payInvoiceId=${inv.id}`}
+                        href={isClientUser ? `/portal/invoices?payInvoiceId=${inv.id}` : `/portal/invoices?orgId=${clientOrg.id}&payInvoiceId=${inv.id}`}
                         className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] px-3 py-1 rounded-lg transition-all inline-block"
                       >
                         Pay via Stripe

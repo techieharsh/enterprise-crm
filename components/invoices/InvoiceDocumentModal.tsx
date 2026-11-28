@@ -66,6 +66,13 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
   const isPaid = invoice.status === 'PAID';
   const isOverdue = invoice.status === 'OVERDUE';
 
+  React.useEffect(() => {
+    document.body.classList.add('invoice-modal-open');
+    return () => {
+      document.body.classList.remove('invoice-modal-open');
+    };
+  }, []);
+
   const handlePrint = () => {
     window.print();
   };

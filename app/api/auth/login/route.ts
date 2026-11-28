@@ -4,7 +4,7 @@ import { prisma } from '@/lib/prisma';
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, userId } = body;
+    const { email, userId, password } = body;
 
     let user = null;
     if (userId) {
@@ -25,6 +25,27 @@ export async function POST(req: NextRequest) {
         { status: 404 }
       );
     }
+
+    // Verify password if provided in credentials login
+    if (password !== undefined && password !== null && password !== '') {
+      const rows = await prisma.$queryRawUnsafe<any[]>(
+        'SELECT password FROM User WHERE id = ? LIMIT 1',
+        user.id
+      );
+      const validPassword = rows[0]?.password || 'demo123';
+      if (password !== validPassword) {
+        return NextResponse.json(
+          { error: 'Invalid password. Please check your password or use default temporary password demo123.' },
+          { status: 401 }
+        );
+      }
+    }
+
+    // Record login timestamp
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { lastLoginAt: new Date() },
+    }).catch(() => {});
 
     const sessionData = {
       id: user.id,

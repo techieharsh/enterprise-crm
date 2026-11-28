@@ -9,12 +9,19 @@ export default async function ClientPortalLayout({
   children: React.ReactNode;
 }) {
   const session = await getCurrentSession();
+  const isClientUser = session.role === 'CLIENT_USER';
 
-  // Fetch client organizations for switching client view in portal
-  const organizations = await prisma.organization.findMany({
-    select: { id: true, name: true, tier: true },
-    orderBy: { name: 'asc' },
-  });
+  // SECURITY: If user is an actual client user, only fetch & pass their own organization!
+  // Never leak the entire list of 100+ client organizations to a client browser.
+  const organizations = isClientUser
+    ? await prisma.organization.findMany({
+        where: { id: session.organizationId || '' },
+        select: { id: true, name: true, tier: true },
+      })
+    : await prisma.organization.findMany({
+        select: { id: true, name: true, tier: true },
+        orderBy: { name: 'asc' },
+      });
 
   return (
     <div className="min-h-screen flex flex-col bg-slate-100/70">

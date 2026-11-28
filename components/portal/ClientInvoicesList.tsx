@@ -90,16 +90,48 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
         </div>
       )}
 
+      {/* Printable Statement Letterhead (Visible ONLY during print) */}
+      <div className="hidden print:block border-b-2 border-slate-900 pb-4 mb-6">
+        <div className="flex justify-between items-start">
+          <div>
+            <h1 className="text-xl font-black text-slate-900 tracking-tight">
+              ENTERPRISE CRM TECH PVT LTD
+            </h1>
+            <p className="text-xs text-slate-600 mt-1">
+              Cyber City Technology Park, Level 4, Tower B • Bareilly, UP - 243001, India
+            </p>
+            <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+              GSTIN: 09AAACE1234F1Z8 • Email: billing@enterprisecrm.io • Phone: +91 98765 43210
+            </p>
+          </div>
+          <div className="text-right">
+            <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-2.5 py-1 rounded-md uppercase tracking-wider">
+              Client Account Statement
+            </span>
+            <div className="text-base font-bold text-slate-900 mt-2">{orgName}</div>
+            <div className="text-xs text-slate-500 mt-0.5">Statement Date: {formatDate(new Date())}</div>
+          </div>
+        </div>
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
             <CreditCard className="w-6 h-6 text-emerald-600" />
             Billing & Invoices ({orgName})
           </h1>
-          <p className="text-xs text-slate-500 mt-1">
+          <p className="text-xs text-slate-500 mt-1 print:hidden">
             Review itemized statements, pay balances with Stripe, and download payment receipts
           </p>
         </div>
+
+        <button
+          onClick={() => window.print()}
+          className="print:hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+        >
+          <Printer className="w-4 h-4 text-slate-500" />
+          <span>Print Statement</span>
+        </button>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
@@ -113,7 +145,8 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
                 <th className="py-3 px-4">Due Date</th>
                 <th className="py-3 px-4">Total Amount</th>
                 <th className="py-3 px-4">Status</th>
-                <th className="py-3 px-4 text-right">Payment</th>
+                <th className="py-3 px-4 text-right print:hidden">Payment</th>
+                <th className="py-3 px-4 text-right hidden print:table-cell">Settlement</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
@@ -132,16 +165,15 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
                   <td className="py-3 px-4 font-bold text-slate-900">{formatCurrency(inv.totalAmount)}</td>
                   <td className="py-3 px-4">
                     <span
-                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                        inv.status === 'PAID'
+                      className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${inv.status === 'PAID'
                           ? 'bg-emerald-100 text-emerald-700'
                           : 'bg-amber-100 text-amber-700'
-                      }`}
+                        }`}
                     >
                       {inv.status}
                     </span>
                   </td>
-                  <td className="py-3 px-4 text-right">
+                  <td className="py-3 px-4 text-right print:hidden">
                     <div className="flex items-center justify-end gap-2">
                       <button
                         onClick={() =>
@@ -171,10 +203,28 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
                       )}
                     </div>
                   </td>
+                  <td className="py-3 px-4 text-right hidden print:table-cell font-bold text-slate-900">
+                    {inv.status === 'PAID' ? 'Settled (Stripe)' : 'Payment Due'}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
+        </div>
+      </div>
+
+      {/* Statement Footer for Print */}
+      <div className="hidden print:block mt-8 pt-4 border-t border-slate-300 text-xs text-slate-500">
+        <div className="flex justify-between items-end">
+          <div>
+            <p className="font-semibold text-slate-700">Thank you for your business!</p>
+            <p className="text-[10px] text-slate-400 mt-0.5">
+              This document is an official computer-generated account statement issued by Enterprise CRM Tech Pvt Ltd.
+            </p>
+          </div>
+          <div className="text-right">
+            <p className="text-[10px] font-mono text-slate-400">Statement Reference: STM-{orgName.slice(0, 3).toUpperCase()}-{new Date().getFullYear()}</p>
+          </div>
         </div>
       </div>
 

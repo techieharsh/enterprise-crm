@@ -11,7 +11,9 @@ export default async function ClientTicketsPage({
   searchParams?: { orgId?: string };
 }) {
   const session = await getCurrentSession();
-  const effectiveOrgId = searchParams?.orgId || session.organizationId;
+  const effectiveOrgId = session.role === 'CLIENT_USER'
+    ? (session.organizationId || undefined)
+    : (searchParams?.orgId || session.organizationId || undefined);
 
   const clientOrg = await prisma.organization.findFirst({
     where: effectiveOrgId ? { id: effectiveOrgId } : undefined,

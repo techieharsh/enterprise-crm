@@ -147,3 +147,85 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.55);
 }
+
+/* =========================================================================
+   Print Optimization & Document Typography Styles
+   ========================================================================= */
+@media print {
+  /* Hide all interactive app chrome, navigation bars, and buttons */
+  header,
+  nav,
+  aside,
+  footer,
+  button,
+  .no-print,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  /* When the invoice document modal is open, hide everything except the modal sheet */
+  body.invoice-modal-open * {
+    visibility: hidden;
+  }
+  body.invoice-modal-open #invoice-printable-sheet,
+  body.invoice-modal-open #invoice-printable-sheet * {
+    visibility: visible;
+  }
+  body.invoice-modal-open #invoice-printable-sheet {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 16px !important;
+    background: #ffffff !important;
+  }
+
+  /* Document body reset for crisp printing */
+  html, body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    font-size: 10pt !important;
+    line-height: 1.4 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Remove shadows, fixed positioning, and dark backgrounds */
+  .fixed,
+  .backdrop-blur-xs,
+  .backdrop-blur-sm,
+  .shadow-2xl,
+  .shadow-premium,
+  .shadow-md,
+  .shadow-xs {
+    position: static !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+    background: #ffffff !important;
+  }
+
+  /* Avoid awkward page breaks */
+  tr, .print-avoid-break {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Clean table borders in print */
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+
+  th, td {
+    border-bottom: 1px solid #e2e8f0 !important;
+  }
+
+  @page {
+    margin: 12mm 15mm;
+    size: auto;
+  }
+}
+

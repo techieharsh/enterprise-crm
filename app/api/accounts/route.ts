@@ -44,7 +44,7 @@ export async function POST(req: NextRequest) {
       },
     });
 
-    // Create primary contact if provided
+    // Create primary contact if provided and auto-provision Client Portal Access
     if (contactName && contactEmail) {
       const parts = contactName.trim().split(' ');
       const firstName = parts[0] || 'Primary';
@@ -58,6 +58,40 @@ export async function POST(req: NextRequest) {
           email: contactEmail,
           isPrimary: true,
           status: 'ACTIVE',
+        },
+      });
+
+      // Automatically provision Client Portal User credentials for instant login
+      const normalizedEmail = contactEmail.toLowerCase().trim();
+      let clientUser = await prisma.user.findFirst({
+        where: { email: normalizedEmail },
+      });
+
+      if (!clientUser) {
+        clientUser = await prisma.user.create({
+          data: {
+            name: contactName.trim(),
+            email: normalizedEmail,
+            role: 'CLIENT_USER',
+            department: 'Client Partner',
+            title: 'Client Executive',
+            status: 'ACTIVE',
+          },
+        });
+      }
+
+      await prisma.clientPortalAccess.upsert({
+        where: { userId: clientUser.id },
+        update: { organizationId: org.id },
+        create: {
+          userId: clientUser.id,
+          organizationId: org.id,
+          canViewInvoices: true,
+          canPayInvoices: true,
+          canViewProjects: true,
+          canOpenTickets: true,
+          canSignDocs: true,
+          isPrimaryContact: true,
         },
       });
     }

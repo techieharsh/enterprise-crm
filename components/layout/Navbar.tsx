@@ -21,9 +21,11 @@ import {
   LifeBuoy,
   Users,
   Loader2,
-  ArrowRight
+  ArrowRight,
+  KeyRound
 } from 'lucide-react';
 import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
+import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 
 interface NavbarProps {
   currentRole?: string;
@@ -56,6 +58,7 @@ export function Navbar({
 
   // Role switcher state
   const [selectedEmail, setSelectedEmail] = useState(currentUserEmail);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   // Search state
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -217,7 +220,8 @@ export function Navbar({
     results.team.length;
 
   return (
-    <header className="h-16 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between shadow-premium transition-all">
+    <>
+      <header className="h-16 border-b border-slate-200/80 bg-white/90 backdrop-blur-xl sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between shadow-premium transition-all">
       {/* Brand & Search */}
       <div className="flex items-center gap-6">
         <Link href="/" className="flex items-center gap-3 group">
@@ -636,6 +640,16 @@ export function Navbar({
           </div>
 
           <button
+            type="button"
+            onClick={() => setChangePasswordOpen(true)}
+            title="Change / Update Password"
+            className="p-2 rounded-xl text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors flex items-center gap-1.5 text-xs font-semibold cursor-pointer border border-slate-200/60"
+          >
+            <KeyRound className="w-3.5 h-3.5 text-blue-600" />
+            <span className="hidden md:inline">Password</span>
+          </button>
+
+          <button
             onClick={handleLogout}
             title="Log out of session"
             className="p-2 rounded-xl text-slate-400 hover:text-red-600 hover:bg-red-50 transition-all flex items-center gap-1.5 text-xs font-semibold cursor-pointer"
@@ -646,5 +660,13 @@ export function Navbar({
         </div>
       </div>
     </header>
+
+    <ChangePasswordModal
+      isOpen={changePasswordOpen}
+      onClose={() => setChangePasswordOpen(false)}
+      userEmail={currentUserEmail}
+      userName={currentUserName}
+    />
+  </>
   );
 }

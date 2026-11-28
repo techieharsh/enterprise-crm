@@ -15,6 +15,7 @@ model User {
   id            String    @id @default(cuid())
   email         String    @unique
   name          String
+  password      String?   @default("demo123")
   avatarUrl     String?
   role          String    @default("SALES_REP") // SUPER_ADMIN, SALES_MANAGER, SALES_REP, PROJECT_MANAGER, SUPPORT_AGENT, FINANCE_ADMIN, CLIENT_USER
   department    String?   // Sales, Delivery, Support, Finance, Executive
