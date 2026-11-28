@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { Clock, Plus, Trash2, CheckCircle2, User, Briefcase, Calendar, X, Loader2 } from 'lucide-react';
 import { SearchableTaskSelect, TaskOption } from '@/components/ui/SearchableTaskSelect';
+import { SearchableStaffSelect } from '@/components/ui/SearchableManagerSelect';
 
 interface TimeEntry {
   id: string;
@@ -244,20 +245,14 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
                 required
               />
 
-              <div>
-                <label className="block font-bold text-slate-700 mb-1">Staff Member</label>
-                <select
-                  value={userId}
-                  onChange={(e) => setUserId(e.target.value)}
-                  className="w-full px-3 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
-                >
-                  {users.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <SearchableStaffSelect
+                label="Staff Member"
+                managers={users}
+                value={userId}
+                onChange={(id) => setUserId(id)}
+                placeholder="Search & select staff member..."
+                required
+              />
 
               <div className="grid grid-cols-2 gap-3">
                 <div>

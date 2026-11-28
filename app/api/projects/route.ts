@@ -45,15 +45,35 @@ export async function POST(req: NextRequest) {
     } = body;
 
     if (!name || !organizationId) {
-      return NextResponse.json({ error: 'Project name and organization are required' }, { status: 400 });
+      return NextResponse.json({ error: 'Project name and target client organization are required' }, { status: 400 });
     }
 
-    const count = await prisma.project.count();
-    const code = `PRJ-${1000 + count + 1}`;
+    // Generate guaranteed unique project reference code
+    const existingProjects = await prisma.project.findMany({
+      select: { code: true },
+    });
+    
+    let maxNum = 1000;
+    for (const p of existingProjects) {
+      const match = p.code.match(/PRJ-(\d+)/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (!isNaN(num) && num > maxNum) {
+          maxNum = num;
+        }
+      }
+    }
+
+    const existingCodes = new Set(existingProjects.map((p) => p.code));
+    let nextNum = maxNum + 1;
+    while (existingCodes.has(`PRJ-${nextNum}`)) {
+      nextNum++;
+    }
+    const code = `PRJ-${nextNum}`;
 
     const project = await prisma.project.create({
       data: {
-        name,
+        name: name.trim(),
         code,
         organizationId,
         budget: parseFloat(budget) || 0,
@@ -97,7 +117,17 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, project });
   } catch (error: any) {
     console.error('Error creating project:', error);
-    return NextResponse.json({ error: error?.message || 'Failed to create project' }, { status: 500 });
+    let friendlyMessage = 'Unable to create project. Please verify project information and try again.';
+    if (error?.code === 'P2002' || error?.message?.includes('Unique constraint')) {
+      friendlyMessage = 'A project with this reference code already exists. The system has automatically refreshed allocation; please submit again.';
+    } else if (error?.message) {
+      if (error.message.includes('invocation') || error.message.includes('prisma')) {
+        friendlyMessage = 'Database error while processing project creation. Please check the values provided.';
+      } else {
+        friendlyMessage = error.message;
+      }
+    }
+    return NextResponse.json({ error: friendlyMessage }, { status: 500 });
   }
 }
 

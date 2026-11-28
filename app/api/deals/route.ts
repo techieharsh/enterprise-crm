@@ -30,23 +30,65 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Title, organization, and stage are required' }, { status: 400 });
     }
 
+    const numValue = parseFloat(value) || 0;
+    const targetStage = await prisma.pipelineStage.findUnique({ where: { id: stageId } });
+    const isWon = targetStage?.id === 'stage-5' || targetStage?.name.toLowerCase().includes('won');
+    const isLost = targetStage?.id === 'stage-6' || targetStage?.name.toLowerCase().includes('lost');
+
     const deal = await prisma.deal.create({
       data: {
-        title,
+        title: title.trim(),
         organizationId,
         stageId,
-        value: parseFloat(value) || 0,
+        value: numValue,
         dealType: dealType || 'HYBRID_RETAINER',
         expectedCloseDate: expectedCloseDate ? new Date(expectedCloseDate) : null,
         assignedToId: assignedToId || session.id,
-        status: 'OPEN',
+        status: isWon ? 'WON' : isLost ? 'LOST' : 'OPEN',
+        closedAt: isWon || isLost ? new Date() : null,
       },
       include: {
         organization: true,
         assignedTo: true,
         stage: true,
+        invoices: true,
       },
     });
+
+    // If created directly as Closed Won, generate invoice immediately
+    if (isWon) {
+      const invoiceCount = await prisma.invoice.count();
+      const invoiceNumber = `INV-2026-${String(1000 + invoiceCount + 1).padStart(4, '0')}`;
+      const taxAmount = Math.round(numValue * 0.18);
+      const totalAmount = numValue + taxAmount;
+
+      const invoice = await prisma.invoice.create({
+        data: {
+          invoiceNumber,
+          organizationId: deal.organizationId,
+          dealId: deal.id,
+          status: 'SENT',
+          issueDate: new Date(),
+          dueDate: new Date(Date.now() + 15 * 86400000),
+          subtotal: numValue,
+          taxAmount,
+          totalAmount,
+          currency: deal.currency || 'INR',
+          recurringFrequency: deal.dealType === 'HYBRID_RETAINER' ? 'MONTHLY' : 'NONE',
+          notes: `Generated upon Closed Won deal: ${deal.title}`,
+          items: {
+            create: {
+              description: `${deal.title} - Closed Won Retainer/Contract`,
+              quantity: 1,
+              unitPrice: numValue,
+              amount: numValue,
+              itemType: 'RETAINER',
+            },
+          },
+        },
+      });
+      (deal as any).invoices = [invoice];
+    }
 
     // Record in Audit Trail
     await prisma.auditLog.create({
@@ -55,7 +97,7 @@ export async function POST(req: NextRequest) {
         entityType: 'DEAL',
         entityId: deal.id,
         action: 'CREATE',
-        details: `Created new deal "${deal.title}" valued at $${deal.value} for ${deal.organization.name}`,
+        details: `Created new deal "${deal.title}" valued at ₹${deal.value} for ${deal.organization.name}`,
       },
     });
 
@@ -66,45 +108,144 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// UPDATE an existing deal (e.g. stage change, value, status)
+// UPDATE an existing deal (e.g. stage change, value, status, dealType, close date)
 export async function PATCH(req: NextRequest) {
   try {
     const session = await getCurrentSession();
     const body = await req.json();
-    const { id, stageId, value, status, title } = body;
+    const { id, stageId, value, status, title, dealType, expectedCloseDate } = body;
 
     if (!id) {
       return NextResponse.json({ error: 'Deal id is required' }, { status: 400 });
     }
 
-    const updateData: any = {};
-    if (stageId) updateData.stageId = stageId;
-    if (value !== undefined) updateData.value = parseFloat(value);
-    if (status) updateData.status = status;
-    if (title) updateData.title = title;
+    const currentDeal = await prisma.deal.findUnique({
+      where: { id },
+      include: { stage: true, invoices: true },
+    });
 
-    const deal = await prisma.deal.update({
+    if (!currentDeal) {
+      return NextResponse.json({ error: 'Deal not found' }, { status: 404 });
+    }
+
+    const updateData: any = {};
+    if (value !== undefined) updateData.value = parseFloat(value) || 0;
+    if (title) updateData.title = title.trim();
+    if (dealType) updateData.dealType = dealType;
+    if (expectedCloseDate !== undefined) {
+      updateData.expectedCloseDate = expectedCloseDate ? new Date(expectedCloseDate) : null;
+    }
+
+    let isWon = false;
+    if (stageId) {
+      updateData.stageId = stageId;
+      const targetStage = await prisma.pipelineStage.findUnique({ where: { id: stageId } });
+      if (targetStage) {
+        if (targetStage.id === 'stage-5' || targetStage.name.toLowerCase().includes('won')) {
+          updateData.status = 'WON';
+          updateData.closedAt = new Date();
+          isWon = true;
+        } else if (targetStage.id === 'stage-6' || targetStage.name.toLowerCase().includes('lost')) {
+          updateData.status = 'LOST';
+          updateData.closedAt = new Date();
+        } else {
+          updateData.status = 'OPEN';
+          updateData.closedAt = null;
+        }
+      }
+    } else if (status) {
+      updateData.status = status;
+      if (status === 'WON') {
+        updateData.closedAt = new Date();
+        isWon = true;
+      }
+    }
+
+    const updatedDeal = await prisma.deal.update({
       where: { id },
       data: updateData,
       include: {
         organization: true,
         stage: true,
         assignedTo: true,
+        invoices: true,
       },
     });
+
+    // Ensure payment details and invoices are accurately updated
+    if (isWon && updatedDeal.invoices.length === 0) {
+      const invoiceCount = await prisma.invoice.count();
+      const invoiceNumber = `INV-2026-${String(1000 + invoiceCount + 1).padStart(4, '0')}`;
+      const invValue = updatedDeal.value;
+      const taxAmount = Math.round(invValue * 0.18);
+      const totalAmount = invValue + taxAmount;
+
+      const newInvoice = await prisma.invoice.create({
+        data: {
+          invoiceNumber,
+          organizationId: updatedDeal.organizationId,
+          dealId: updatedDeal.id,
+          status: 'SENT',
+          issueDate: new Date(),
+          dueDate: new Date(Date.now() + 15 * 86400000),
+          subtotal: invValue,
+          taxAmount,
+          totalAmount,
+          currency: updatedDeal.currency || 'INR',
+          recurringFrequency: updatedDeal.dealType === 'HYBRID_RETAINER' ? 'MONTHLY' : 'NONE',
+          notes: `Generated upon Closed Won deal: ${updatedDeal.title}`,
+          items: {
+            create: {
+              description: `${updatedDeal.title} - Closed Won Retainer/Contract`,
+              quantity: 1,
+              unitPrice: invValue,
+              amount: invValue,
+              itemType: 'RETAINER',
+            },
+          },
+        },
+      });
+
+      (updatedDeal as any).invoices = [newInvoice];
+    } else if (value !== undefined && updatedDeal.invoices.length > 0) {
+      // If deal value changed, sync active invoice payment totals
+      const newSubtotal = updatedDeal.value;
+      const newTax = Math.round(newSubtotal * 0.18);
+      const newTotal = newSubtotal + newTax;
+
+      for (const inv of updatedDeal.invoices) {
+        if (inv.status !== 'PAID') {
+          await prisma.invoice.update({
+            where: { id: inv.id },
+            data: {
+              subtotal: newSubtotal,
+              taxAmount: newTax,
+              totalAmount: newTotal,
+            },
+          });
+          await prisma.invoiceItem.updateMany({
+            where: { invoiceId: inv.id },
+            data: {
+              unitPrice: newSubtotal,
+              amount: newSubtotal,
+            },
+          });
+        }
+      }
+    }
 
     // Record in Audit Trail
     await prisma.auditLog.create({
       data: {
         userId: session.id,
         entityType: 'DEAL',
-        entityId: deal.id,
+        entityId: updatedDeal.id,
         action: 'UPDATE',
-        details: `Updated deal "${deal.title}" stage to ${deal.stage.name}`,
+        details: `Updated deal "${updatedDeal.title}" (Stage: ${updatedDeal.stage.name}, Value: ₹${updatedDeal.value}, Status: ${updatedDeal.status})`,
       },
     });
 
-    return NextResponse.json({ success: true, deal });
+    return NextResponse.json({ success: true, deal: updatedDeal });
   } catch (error) {
     console.error('Error updating deal:', error);
     return NextResponse.json({ error: 'Failed to update deal' }, { status: 500 });

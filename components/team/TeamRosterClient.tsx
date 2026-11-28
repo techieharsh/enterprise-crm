@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   CheckCircle,
@@ -16,17 +16,23 @@ import {
   Building2,
   X,
   KeyRound,
-  Sparkles
+  Sparkles,
+  Filter,
+  ChevronLeft,
+  ChevronRight,
+  Briefcase,
+  Users
 } from 'lucide-react';
-import { UserRole } from '@/lib/permissions';
+import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
 
-interface TeamMember {
+export interface TeamMember {
   id: string;
   name: string;
   email: string;
   role: string;
   department: string | null;
   title: string | null;
+  phone?: string | null;
   team: { name: string } | null;
   _count: {
     assignedDeals: number;
@@ -45,7 +51,17 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
   const [members, setMembers] = useState<TeamMember[]>(initialMembers);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  
+  // Filter & Search states
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedDepartment, setSelectedDepartment] = useState('ALL');
+  const [selectedRole, setSelectedRole] = useState('ALL');
+
+  // Pagination states
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSize] = useState<number>(15);
+
+  // Modal states
   const [showAddModal, setShowAddModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -74,17 +90,36 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
     'Finance & Billing',
   ];
 
-  const filteredMembers = members.filter((m) => {
+  // Dynamic filter matching
+  const filteredMembers = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
-    if (!q) return true;
-    return (
-      m.name.toLowerCase().includes(q) ||
-      m.email.toLowerCase().includes(q) ||
-      (m.department && m.department.toLowerCase().includes(q)) ||
-      (m.title && m.title.toLowerCase().includes(q)) ||
-      m.role.toLowerCase().includes(q)
-    );
-  });
+    return members.filter((m) => {
+      const matchesSearch =
+        !q ||
+        m.name.toLowerCase().includes(q) ||
+        m.email.toLowerCase().includes(q) ||
+        (m.department && m.department.toLowerCase().includes(q)) ||
+        (m.title && m.title.toLowerCase().includes(q)) ||
+        m.role.toLowerCase().includes(q);
+
+      const matchesDept =
+        selectedDepartment === 'ALL' ||
+        (m.department && m.department.toLowerCase() === selectedDepartment.toLowerCase());
+
+      const matchesRole = selectedRole === 'ALL' || m.role === selectedRole;
+
+      return matchesSearch && matchesDept && matchesRole;
+    });
+  }, [members, searchQuery, selectedDepartment, selectedRole]);
+
+  // Paginated slice
+  const totalItems = filteredMembers.length;
+  const totalPages = Math.ceil(totalItems / pageSize) || 1;
+  const paginatedMembers = useMemo(() => {
+    if (pageSize >= 1000) return filteredMembers;
+    const startIndex = (currentPage - 1) * pageSize;
+    return filteredMembers.slice(startIndex, startIndex + pageSize);
+  }, [filteredMembers, currentPage, pageSize]);
 
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -194,52 +229,114 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
   };
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 animate-fade-in">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
+        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-premium animate-slide-down">
           <span className="flex items-center gap-2">
             <CheckCircle className="w-4 h-4 text-emerald-600" />
             {toastMessage}
           </span>
-          <span className="text-[10px] text-emerald-600 font-bold uppercase tracking-wider">Database Synced</span>
+          <span className="text-[10px] text-emerald-600 font-bold font-mono bg-white px-2 py-0.5 rounded-full border border-emerald-200">
+            Database Synced
+          </span>
         </div>
       )}
 
-      {/* Main Roster Container */}
-      <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-        {/* Top Control Bar */}
-        <div className="p-4 border-b border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-semibold text-slate-700">
-              Active Staff Roster (<span className="font-bold text-slate-900">{members.length}</span> Team Members)
-              <span className="text-slate-400 font-normal ml-2">
-                (Dynamic live database-backed permissions)
-              </span>
-            </div>
-            <div className="text-[11px] text-slate-500 mt-0.5">
-              Super Administrators can onboard new employees, assign roles, and configure module access
-            </div>
+      {/* Control & Filter Ribbon */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium space-y-3">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Search Box */}
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                setCurrentPage(1);
+              }}
+              placeholder="Search staff by name, email, title, or role..."
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white font-medium transition-all"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setCurrentPage(1);
+                }}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
 
-          <div className="flex items-center gap-2.5">
-            {/* Search Input */}
-            <div className="relative w-full sm:w-56">
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search staff by name, email..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-lg text-slate-800 placeholder-slate-400 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-              />
+          {/* Department, Role & Page Size Filters */}
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            {/* Department Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-400 font-bold">Dept:</span>
+              <select
+                value={selectedDepartment}
+                onChange={(e) => {
+                  setSelectedDepartment(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 focus:outline-none cursor-pointer hover:bg-slate-100 transition-colors"
+              >
+                <option value="ALL">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d} value={d}>
+                    {d}
+                  </option>
+                ))}
+              </select>
             </div>
 
-            {/* Onboard Employee Button */}
+            {/* Role Filter */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-slate-400 font-bold">Role:</span>
+              <select
+                value={selectedRole}
+                onChange={(e) => {
+                  setSelectedRole(e.target.value);
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 focus:outline-none cursor-pointer hover:bg-slate-100 transition-colors"
+              >
+                <option value="ALL">All Roles</option>
+                {availableRoles.map((r) => (
+                  <option key={r.value} value={r.value}>
+                    {r.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Page Size */}
+            <div className="flex items-center gap-1.5 border-l border-slate-200 pl-2.5">
+              <span className="text-slate-400 font-bold">Rows:</span>
+              <select
+                value={pageSize}
+                onChange={(e) => {
+                  setPageSize(Number(e.target.value));
+                  setCurrentPage(1);
+                }}
+                className="bg-slate-50 border border-slate-200/80 rounded-xl px-2.5 py-1.5 font-bold text-slate-700 focus:outline-none cursor-pointer hover:bg-slate-100 transition-colors"
+              >
+                <option value={15}>15</option>
+                <option value={25}>25</option>
+                <option value={50}>50</option>
+                <option value={1000}>All</option>
+              </select>
+            </div>
+
+            {/* Onboard Employee Action Button */}
             {currentUserRole === 'SUPER_ADMIN' && (
               <button
                 onClick={() => setShowAddModal(true)}
-                className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-lg shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer flex-shrink-0"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer ml-auto sm:ml-0"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Onboard Employee</span>
@@ -248,136 +345,241 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
           </div>
         </div>
 
-        {/* Members Table */}
+        {/* Active Filters Notification */}
+        {(searchQuery || selectedDepartment !== 'ALL' || selectedRole !== 'ALL') && (
+          <div className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-xl text-slate-600 border border-slate-100">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="font-semibold text-slate-900">
+                Found {totalItems} employee{totalItems === 1 ? '' : 's'}
+              </span>
+              {searchQuery && (
+                <span className="bg-blue-100 text-blue-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Search: "{searchQuery}"
+                </span>
+              )}
+              {selectedDepartment !== 'ALL' && (
+                <span className="bg-indigo-100 text-indigo-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Dept: {selectedDepartment}
+                </span>
+              )}
+              {selectedRole !== 'ALL' && (
+                <span className="bg-purple-100 text-purple-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Role: {ROLE_CONFIGS[selectedRole as UserRole]?.label || selectedRole}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setSearchQuery('');
+                setSelectedDepartment('ALL');
+                setSelectedRole('ALL');
+                setCurrentPage(1);
+              }}
+              className="text-blue-600 hover:text-blue-700 font-bold text-[11px] cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Main Table Container */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-premium overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-semibold uppercase text-[10px] tracking-wider">
-                <th className="py-3 px-4">Member Name & Email</th>
-                <th className="py-3 px-4">Department</th>
-                <th className="py-3 px-4">Assigned Role & RBAC</th>
-                <th className="py-3 px-4">Job Title</th>
-                <th className="py-3 px-4">Active Workloads</th>
-                <th className="py-3 px-4 text-right">Quick Actions</th>
+              <tr className="bg-slate-50/80 border-b border-slate-200 text-slate-500 font-bold uppercase text-[10px] tracking-wider">
+                <th className="py-3.5 px-5">Member Name & Email</th>
+                <th className="py-3.5 px-4">Department</th>
+                <th className="py-3.5 px-4">Assigned Role & RBAC</th>
+                <th className="py-3.5 px-4">Job Title</th>
+                <th className="py-3.5 px-4">Active Workloads</th>
+                <th className="py-3.5 px-5 text-right">Quick Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
-              {filteredMembers.map((member) => (
-                <tr key={member.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs flex-shrink-0">
-                        {member.name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
-                      </div>
-                      <div>
-                        <div className="font-bold text-slate-900">{member.name}</div>
-                        <div className="text-[11px] text-slate-400 font-mono">{member.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="font-semibold text-slate-800">{member.department || 'General'}</div>
-                    <div className="text-[10px] text-slate-400">{member.team?.name || 'Enterprise Staff'}</div>
-                  </td>
-                  <td className="py-3 px-4">
-                    {currentUserRole === 'SUPER_ADMIN' ? (
-                      <div className="flex items-center gap-1.5">
-                        <select
-                          value={member.role}
-                          disabled={updatingId === member.id}
-                          onChange={(e) => handleRoleChange(member.id, e.target.value)}
-                          className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer disabled:opacity-50"
-                        >
-                          {availableRoles.map((r) => (
-                            <option key={r.value} value={r.value}>
-                              {r.label}
-                            </option>
-                          ))}
-                        </select>
-                        {updatingId === member.id && (
-                          <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
-                        {member.role.replace('_', ' ')}
-                      </span>
-                    )}
-                  </td>
-                  <td className="py-3 px-4 text-slate-600 font-medium">
-                    {member.title || 'Staff Specialist'}
-                  </td>
-                  <td className="py-3 px-4">
-                    <div className="flex items-center gap-2 text-[10px]">
-                      {member._count.assignedDeals > 0 && (
-                        <span className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-medium">
-                          {member._count.assignedDeals} Deals
-                        </span>
-                      )}
-                      {member._count.managedProjects > 0 && (
-                        <span className="bg-purple-50 text-purple-700 px-1.5 py-0.5 rounded font-medium">
-                          {member._count.managedProjects} Projects
-                        </span>
-                      )}
-                      {member._count.assignedTickets > 0 && (
-                        <span className="bg-amber-50 text-amber-700 px-1.5 py-0.5 rounded font-medium">
-                          {member._count.assignedTickets} Tickets
-                        </span>
-                      )}
-                      {member._count.assignedDeals === 0 &&
-                        member._count.managedProjects === 0 &&
-                        member._count.assignedTickets === 0 && (
-                          <span className="text-slate-400 text-[10px] italic">Ready for assignment</span>
-                        )}
-                    </div>
-                  </td>
-                  <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-2">
-                      <button
-                        onClick={() => handleImpersonate(member.email)}
-                        title={`Login as ${member.name} to view CRM through their permissions`}
-                        className="inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100 px-2.5 py-1 rounded-md transition-colors cursor-pointer"
-                      >
-                        <span>Login As</span>
-                        <ArrowRight className="w-3 h-3" />
-                      </button>
-
-                      {currentUserRole === 'SUPER_ADMIN' && (
-                        <button
-                          onClick={() => handleDeleteEmployee(member.id, member.name)}
-                          title={`Offboard ${member.name}`}
-                          className="p-1 rounded text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
+              {paginatedMembers.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-12 text-center text-slate-400">
+                    <Users className="w-8 h-8 mx-auto mb-2 text-slate-300" />
+                    <p className="font-semibold text-slate-600">No team members match your criteria</p>
+                    <p className="text-[11px] text-slate-400 mt-1">Try clearing your filters or search keywords</p>
                   </td>
                 </tr>
-              ))}
+              ) : (
+                paginatedMembers.map((member) => (
+                  <tr key={member.id} className="hover:bg-slate-50/80 transition-colors group">
+                    <td className="py-3.5 px-5">
+                      <div className="flex items-center gap-2.5">
+                        <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-slate-900 to-slate-700 text-white font-black flex items-center justify-center text-xs flex-shrink-0 shadow-2xs">
+                          {member.name.split(' ').map((n) => n[0]).join('').substring(0, 2).toUpperCase()}
+                        </div>
+                        <div>
+                          <div className="font-bold text-slate-900 group-hover:text-blue-600 transition-colors">{member.name}</div>
+                          <div className="text-[11px] text-slate-400 font-mono">{member.email}</div>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="font-semibold text-slate-800">{member.department || 'General'}</div>
+                      <div className="text-[10px] text-slate-400">{member.team?.name || 'Enterprise Staff'}</div>
+                    </td>
+                    <td className="py-3.5 px-4">
+                      {currentUserRole === 'SUPER_ADMIN' ? (
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={member.role}
+                            disabled={updatingId === member.id}
+                            onChange={(e) => handleRoleChange(member.id, e.target.value)}
+                            className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1 text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer disabled:opacity-50"
+                          >
+                            {availableRoles.map((r) => (
+                              <option key={r.value} value={r.value}>
+                                {r.label}
+                              </option>
+                            ))}
+                          </select>
+                          {updatingId === member.id && (
+                            <Loader2 className="w-3.5 h-3.5 animate-spin text-blue-600" />
+                          )}
+                        </div>
+                      ) : (
+                        <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                          {member.role.replace('_', ' ')}
+                        </span>
+                      )}
+                    </td>
+                    <td className="py-3.5 px-4 text-slate-600 font-medium">
+                      {member.title || 'Staff Specialist'}
+                    </td>
+                    <td className="py-3.5 px-4">
+                      <div className="flex items-center gap-1.5 text-[10px] flex-wrap">
+                        {member._count.assignedDeals > 0 && (
+                          <span className="bg-blue-50 text-blue-700 px-2 py-0.5 rounded font-bold border border-blue-100">
+                            {member._count.assignedDeals} Deals
+                          </span>
+                        )}
+                        {member._count.managedProjects > 0 && (
+                          <span className="bg-purple-50 text-purple-700 px-2 py-0.5 rounded font-bold border border-purple-100">
+                            {member._count.managedProjects} Projects
+                          </span>
+                        )}
+                        {member._count.assignedTickets > 0 && (
+                          <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-100">
+                            {member._count.assignedTickets} Tickets
+                          </span>
+                        )}
+                        {member._count.assignedDeals === 0 &&
+                          member._count.managedProjects === 0 &&
+                          member._count.assignedTickets === 0 && (
+                            <span className="text-slate-400 text-[10px] italic">Ready for assignment</span>
+                          )}
+                      </div>
+                    </td>
+                    <td className="py-3.5 px-5 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <button
+                          onClick={() => handleImpersonate(member.email)}
+                          title={`Login as ${member.name} to view CRM through their permissions`}
+                          className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-600 hover:text-indigo-800 bg-indigo-50 hover:bg-indigo-100/80 px-2.5 py-1.5 rounded-lg border border-indigo-200/60 transition-colors cursor-pointer shadow-2xs"
+                        >
+                          <span>Login As</span>
+                          <ArrowRight className="w-3 h-3" />
+                        </button>
+
+                        {currentUserRole === 'SUPER_ADMIN' && (
+                          <button
+                            onClick={() => handleDeleteEmployee(member.id, member.name)}
+                            title={`Offboard ${member.name}`}
+                            className="p-1.5 rounded-lg text-slate-300 hover:text-red-500 hover:bg-red-50 transition-colors cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
             </tbody>
           </table>
         </div>
+
+        {/* Pagination Footer */}
+        {totalPages > 1 && (
+          <div className="px-5 py-3.5 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs">
+            <div className="text-slate-500 font-medium">
+              Showing <span className="font-bold text-slate-800">{(currentPage - 1) * pageSize + 1}</span> to{' '}
+              <span className="font-bold text-slate-800">
+                {Math.min(currentPage * pageSize, totalItems)}
+              </span>{' '}
+              of <span className="font-bold text-slate-800">{totalItems}</span> employees
+            </div>
+
+            <div className="flex items-center gap-1.5">
+              <button
+                onClick={() => setCurrentPage((p) => Math.max(p - 1, 1))}
+                disabled={currentPage === 1}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold flex items-center gap-1"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+                <span>Prev</span>
+              </button>
+
+              <div className="flex items-center gap-1">
+                {Array.from({ length: Math.min(totalPages, 7) }, (_, idx) => {
+                  let pageNumber = idx + 1;
+                  if (totalPages > 7 && currentPage > 4) {
+                    pageNumber = currentPage - 3 + idx;
+                    if (pageNumber > totalPages) return null;
+                  }
+                  return (
+                    <button
+                      key={pageNumber}
+                      onClick={() => setCurrentPage(pageNumber)}
+                      className={`w-7 h-7 rounded-lg text-xs font-bold transition-colors ${
+                        currentPage === pageNumber
+                          ? 'bg-blue-600 text-white shadow-2xs'
+                          : 'bg-white border border-slate-200 text-slate-700 hover:bg-slate-50'
+                      }`}
+                    >
+                      {pageNumber}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={() => setCurrentPage((p) => Math.min(p + 1, totalPages))}
+                disabled={currentPage === totalPages}
+                className="px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed font-semibold flex items-center gap-1"
+              >
+                <span>Next</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {/* ONBOARD NEW EMPLOYEE MODAL */}
       {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in zoom-in-95 duration-150">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
                   <UserPlus className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-bold text-slate-900 text-sm">Onboard New Employee</h3>
+                  <h3 className="font-extrabold text-slate-900 text-sm">Onboard New Employee</h3>
                   <p className="text-[11px] text-slate-500">Create employee profile, assign department & role</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -396,7 +598,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                     placeholder="e.g. Rahul Sharma"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-medium"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
                   />
                 </div>
 
@@ -410,7 +612,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                     placeholder="e.g. rahul.sharma@company.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono text-[11px]"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono text-[11px]"
                   />
                 </div>
               </div>
@@ -421,7 +623,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 font-semibold"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 font-bold cursor-pointer"
                   >
                     {departments.map((d) => (
                       <option key={d} value={d}>
@@ -436,7 +638,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 font-semibold text-indigo-700"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 font-bold text-indigo-700 cursor-pointer"
                   >
                     {availableRoles.map((r) => (
                       <option key={r.value} value={r.value}>
@@ -455,7 +657,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                     placeholder="e.g. Senior Cloud Solutions Architect"
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                   />
                 </div>
 
@@ -466,19 +668,19 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                     placeholder="+91 98765 43210"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
                   />
                 </div>
               </div>
 
               {/* Login Info Card */}
-              <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 text-xs text-slate-600 space-y-1">
+              <div className="bg-slate-50 p-3.5 rounded-2xl border border-slate-200 text-xs text-slate-600 space-y-1">
                 <div className="font-bold text-slate-800 flex items-center gap-1.5">
-                  <KeyRound className="w-3.5 h-3.5 text-indigo-600" />
+                  <KeyRound className="w-3.5 h-3.5 text-blue-600" />
                   <span>How the new employee logs in:</span>
                 </div>
                 <p className="text-[11px] text-slate-500">
-                  1. Visit <span className="font-mono text-indigo-600 font-semibold">/login</span> and enter their work email: <span className="font-mono text-slate-800 font-semibold">{email || 'employee-email@company.com'}</span>
+                  1. Visit <span className="font-mono text-blue-600 font-semibold">/login</span> and enter their work email: <span className="font-mono text-slate-800 font-semibold">{email || 'employee-email@company.com'}</span>
                 </p>
                 <p className="text-[11px] text-slate-500">
                   2. Default temporary password: <span className="font-mono font-bold text-slate-800">demo123</span>
@@ -489,18 +691,18 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
               </div>
 
               {/* Modal Actions */}
-              <div className="pt-2 flex items-center justify-end gap-2">
+              <div className="pt-2 flex items-center justify-end gap-2.5">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-md flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-glow-blue flex items-center gap-1.5 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Onboard & Save Employee

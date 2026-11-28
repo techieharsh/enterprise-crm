@@ -19,6 +19,14 @@ export default async function DealsPipelinePage() {
       include: {
         organization: { select: { id: true, name: true } },
         assignedTo: { select: { id: true, name: true } },
+        invoices: {
+          select: {
+            id: true,
+            invoiceNumber: true,
+            totalAmount: true,
+            status: true,
+          },
+        },
       },
       orderBy: { createdAt: 'desc' },
     }),

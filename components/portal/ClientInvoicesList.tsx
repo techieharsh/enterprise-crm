@@ -29,6 +29,19 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
   const [toast, setToast] = useState<string | null>(null);
   const [viewingInvoice, setViewingInvoice] = useState<InvoiceDocument | null>(null);
 
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const payId = params.get('payInvoiceId');
+      if (payId) {
+        const target = invoices.find((inv) => inv.id === payId);
+        if (target && target.status !== 'PAID') {
+          setPayingInvoice(target);
+        }
+      }
+    }
+  }, [invoices]);
+
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payingInvoice) return;
@@ -58,7 +71,8 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Payment error');
+      setToast(err.message || 'Payment processing error. Please try again.');
+      setTimeout(() => setToast(null), 5000);
     } finally {
       setSubmitting(false);
     }

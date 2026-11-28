@@ -28,8 +28,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Organization, subject, and description are required' }, { status: 400 });
     }
 
-    const ticketCount = await prisma.ticket.count();
-    const ticketNumber = `TCK-${8100 + ticketCount}`;
+    // Generate guaranteed unique ticket number
+    const existingTickets = await prisma.ticket.findMany({
+      select: { ticketNumber: true },
+    });
+    let maxNum = 8000;
+    for (const t of existingTickets) {
+      const match = t.ticketNumber.match(/TCK-(\d+)/i);
+      if (match) {
+        const num = parseInt(match[1], 10);
+        if (!isNaN(num) && num > maxNum) maxNum = num;
+      }
+    }
+    const existingNums = new Set(existingTickets.map((t) => t.ticketNumber));
+    let nextNum = maxNum + 1;
+    while (existingNums.has(`TCK-${nextNum}`)) {
+      nextNum++;
+    }
+    const ticketNumber = `TCK-${nextNum}`;
 
     const ticket = await prisma.ticket.create({
       data: {
@@ -59,9 +75,17 @@ export async function POST(req: NextRequest) {
     });
 
     return NextResponse.json({ success: true, ticket });
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error creating ticket:', error);
-    return NextResponse.json({ error: 'Failed to create ticket' }, { status: 500 });
+    let friendlyMessage = 'Failed to create support ticket';
+    if (error?.code === 'P2002' || error?.message?.includes('Unique constraint')) {
+      friendlyMessage = 'Ticket reference collision. System has updated reference allocation; please submit again.';
+    } else if (error?.message) {
+      friendlyMessage = error.message.includes('invocation')
+        ? 'Database operation error while creating ticket.'
+        : error.message;
+    }
+    return NextResponse.json({ error: friendlyMessage }, { status: 500 });
   }
 }
 

@@ -95,14 +95,14 @@ export default async function ClientPortalDashboard({
           </div>
           <div className="flex items-center gap-3">
             <Link
-              href="/portal/invoices"
+              href={`/portal/invoices?orgId=${clientOrg.id}`}
               className="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-xl shadow-md transition-all flex items-center gap-2"
             >
               <CreditCard className="w-4 h-4" />
               Pay Invoices
             </Link>
             <Link
-              href="/portal/tickets"
+              href={`/portal/tickets?orgId=${clientOrg.id}`}
               className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-white/10 transition-all flex items-center gap-2"
             >
               <LifeBuoy className="w-4 h-4" />
@@ -151,8 +151,15 @@ export default async function ClientPortalDashboard({
         </div>
 
         <div className="space-y-4">
-          {clientOrg.projects.map((p) => (
-            <div key={p.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 space-y-3">
+          {clientOrg.projects.length === 0 ? (
+            <div className="p-8 text-center text-slate-400 bg-slate-50/60 rounded-xl border border-dashed border-slate-200">
+              <Briefcase className="w-8 h-8 mx-auto text-slate-300 mb-2" />
+              <p className="font-semibold text-slate-700 text-xs">No Active Delivery Projects</p>
+              <p className="text-[11px] text-slate-400 mt-0.5">Projects and milestone deliverables will appear here once initiated.</p>
+            </div>
+          ) : (
+            clientOrg.projects.map((p) => (
+              <div key={p.id} className="p-4 rounded-xl border border-slate-100 bg-slate-50/50 space-y-3">
               <div className="flex items-center justify-between">
                 <div>
                   <span className="font-mono text-[10px] font-bold bg-purple-100 text-purple-700 px-2 py-0.5 rounded">
@@ -183,7 +190,7 @@ export default async function ClientPortalDashboard({
                 ))}
               </div>
             </div>
-          ))}
+          )))}
         </div>
       </div>
 
@@ -194,7 +201,7 @@ export default async function ClientPortalDashboard({
             <h2 className="text-base font-bold text-slate-900">Billing Statements & Invoices</h2>
             <p className="text-xs text-slate-500">View and settle retainers and service invoices</p>
           </div>
-          <Link href="/portal/invoices" className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
+          <Link href={`/portal/invoices?orgId=${clientOrg.id}`} className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1">
             View All Statements <ChevronRight className="w-4 h-4" />
           </Link>
         </div>
@@ -231,9 +238,12 @@ export default async function ClientPortalDashboard({
                   </td>
                   <td className="py-3 px-4 text-right">
                     {inv.status !== 'PAID' ? (
-                      <button className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] px-3 py-1 rounded-lg transition-all">
+                      <Link
+                        href={`/portal/invoices?orgId=${clientOrg.id}&payInvoiceId=${inv.id}`}
+                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-[11px] px-3 py-1 rounded-lg transition-all inline-block"
+                      >
                         Pay via Stripe
-                      </button>
+                      </Link>
                     ) : (
                       <span className="text-[11px] text-slate-400 font-medium">Receipt Available</span>
                     )}

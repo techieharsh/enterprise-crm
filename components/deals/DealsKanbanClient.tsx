@@ -1,27 +1,31 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { 
   KanbanSquare, 
   Plus, 
-  IndianRupee, 
   Calendar, 
   User, 
   Building2, 
   Trash2, 
   Loader2, 
-  CheckCircle2,
-  X,
-  TrendingUp,
-  Sparkles,
-  ArrowUpRight,
-  Filter,
-  DollarSign
+  CheckCircle2, 
+  X, 
+  TrendingUp, 
+  Sparkles, 
+  ArrowUpRight, 
+  Filter, 
+  DollarSign,
+  Edit3,
+  Receipt,
+  FileCheck,
+  Search,
+  ExternalLink
 } from 'lucide-react';
-import { MiniSparkline } from '@/components/charts/MiniSparkline';
 
 interface Stage {
   id: string;
@@ -29,6 +33,13 @@ interface Stage {
   order: number;
   probability: number;
   color: string;
+}
+
+interface DealInvoice {
+  id: string;
+  invoiceNumber: string;
+  totalAmount: number;
+  status: string;
 }
 
 interface Deal {
@@ -43,6 +54,7 @@ interface Deal {
   expectedCloseDate: string | Date | null;
   organization: { id: string; name: string };
   assignedTo: { id: string; name: string } | null;
+  invoices?: DealInvoice[];
 }
 
 interface DealsKanbanClientProps {
@@ -59,20 +71,32 @@ export function DealsKanbanClient({
   const router = useRouter();
   const [stages] = useState<Stage[]>(initialStages);
   const [deals, setDeals] = useState<Deal[]>(initialDeals);
+  const [search, setSearch] = useState('');
+  const [selectedType, setSelectedType] = useState('ALL');
+
+  // Modals state
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [editingDeal, setEditingDeal] = useState<Deal | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
-  // Form State
+  // Create Form State
   const [newTitle, setNewTitle] = useState('');
   const [newOrgId, setNewOrgId] = useState(organizations[0]?.id || '');
   const [newStageId, setNewStageId] = useState(stages[0]?.id || '');
   const [newValue, setNewValue] = useState('50000');
   const [newType, setNewType] = useState('HYBRID_RETAINER');
 
+  // Edit Form State
+  const [editTitle, setEditTitle] = useState('');
+  const [editValue, setEditValue] = useState('');
+  const [editStageId, setEditStageId] = useState('');
+  const [editType, setEditType] = useState('HYBRID_RETAINER');
+  const [editCloseDate, setEditCloseDate] = useState('');
+
   const handleCreateDeal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle || !newOrgId || !newStageId) return;
+    if (!newTitle.trim() || !newOrgId || !newStageId) return;
 
     setSubmitting(true);
     try {
@@ -80,7 +104,7 @@ export function DealsKanbanClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title: newTitle,
+          title: newTitle.trim(),
           organizationId: newOrgId,
           stageId: newStageId,
           value: parseFloat(newValue) || 0,
@@ -95,11 +119,62 @@ export function DealsKanbanClient({
       setDeals((prev) => [data.deal, ...prev]);
       setShowCreateModal(false);
       setNewTitle('');
-      setToast(`Created deal "${data.deal.title}" successfully!`);
+      setToast(`Created deal "${data.deal.title}" with accurate initial payment value!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
       alert(err.message || 'Error creating deal');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const openEditModal = (deal: Deal) => {
+    setEditingDeal(deal);
+    setEditTitle(deal.title);
+    setEditValue(deal.value.toString());
+    setEditStageId(deal.stageId);
+    setEditType(deal.dealType || 'HYBRID_RETAINER');
+    setEditCloseDate(
+      deal.expectedCloseDate
+        ? new Date(deal.expectedCloseDate).toISOString().split('T')[0]
+        : ''
+    );
+  };
+
+  const handleUpdateDeal = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDeal || !editTitle.trim()) return;
+
+    setSubmitting(true);
+    try {
+      const numVal = parseFloat(editValue) || 0;
+      const res = await fetch('/api/deals', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: editingDeal.id,
+          title: editTitle.trim(),
+          value: numVal,
+          stageId: editStageId,
+          dealType: editType,
+          expectedCloseDate: editCloseDate || undefined,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update deal');
+
+      setDeals((prev) =>
+        prev.map((d) => (d.id === editingDeal.id ? { ...d, ...data.deal } : d))
+      );
+
+      setEditingDeal(null);
+      setToast(`Updated payment details & stage for "${editTitle}"!`);
+      setTimeout(() => setToast(null), 4000);
+      router.refresh();
+    } catch (err: any) {
+      alert(err.message || 'Error updating deal');
     } finally {
       setSubmitting(false);
     }
@@ -117,10 +192,16 @@ export function DealsKanbanClient({
       if (!res.ok) throw new Error(data.error || 'Failed to move deal');
 
       setDeals((prev) =>
-        prev.map((d) => (d.id === dealId ? { ...d, stageId: newStageId } : d))
+        prev.map((d) => (d.id === dealId ? { ...d, ...data.deal } : d))
       );
-      setToast('Deal stage updated in real time!');
-      setTimeout(() => setToast(null), 3000);
+
+      const targetStage = stages.find((s) => s.id === newStageId);
+      if (newStageId === 'stage-5' || targetStage?.name.toLowerCase().includes('won')) {
+        setToast('Deal Won! Commercial invoice and payment records synchronized.');
+      } else {
+        setToast('Deal stage updated in real time!');
+      }
+      setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
       alert(err.message || 'Error updating deal stage');
@@ -143,14 +224,30 @@ export function DealsKanbanClient({
     }
   };
 
-  const totalValue = deals.reduce((acc, d) => acc + d.value, 0);
-  const weightedValue = deals.reduce((acc, d) => {
+  // Filtered deals
+  const filteredDeals = useMemo(() => {
+    const q = search.toLowerCase().trim();
+    return deals.filter((d) => {
+      const matchesSearch =
+        !q ||
+        d.title.toLowerCase().includes(q) ||
+        d.organization.name.toLowerCase().includes(q) ||
+        d.value.toString().includes(q);
+
+      const matchesType = selectedType === 'ALL' || d.dealType === selectedType;
+      return matchesSearch && matchesType;
+    });
+  }, [deals, search, selectedType]);
+
+  // Overall metrics calculation
+  const totalValue = filteredDeals.reduce((acc, d) => acc + d.value, 0);
+  const weightedValue = filteredDeals.reduce((acc, d) => {
     const stage = stages.find((s) => s.id === d.stageId);
     const prob = stage ? stage.probability / 100 : 0.5;
     return acc + d.value * prob;
   }, 0);
-  const avgDealSize = deals.length > 0 ? totalValue / deals.length : 0;
-  const highProbabilityDeals = deals.filter((d) => {
+  const avgDealSize = filteredDeals.length > 0 ? totalValue / filteredDeals.length : 0;
+  const highProbabilityDeals = filteredDeals.filter((d) => {
     const stage = stages.find((s) => s.id === d.stageId);
     return stage && stage.probability >= 70;
   });
@@ -164,7 +261,7 @@ export function DealsKanbanClient({
             {toast}
           </span>
           <span className="text-[10px] text-emerald-600 font-mono font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-            Database Synchronized
+            Payment & Stage Synced
           </span>
         </div>
       )}
@@ -181,7 +278,7 @@ export function DealsKanbanClient({
             </h1>
           </div>
           <p className="text-xs text-slate-500 mt-1">
-            Real-time drag, stage progression & weighted revenue forecast across active deals
+            Real-time drag, stage progression & weighted revenue forecast across active deals ({deals.length} total opportunities)
           </p>
         </div>
 
@@ -204,7 +301,7 @@ export function DealsKanbanClient({
           <div className="text-xl font-black text-slate-900">{formatCurrency(totalValue)}</div>
           <div className="text-[10px] text-emerald-600 font-bold flex items-center gap-1 mt-1">
             <ArrowUpRight className="w-3 h-3" />
-            {deals.length} active opportunities
+            {filteredDeals.length} active opportunities
           </div>
         </div>
 
@@ -242,10 +339,79 @@ export function DealsKanbanClient({
         </div>
       </div>
 
+      {/* Search and Deal Type Filters */}
+      <div className="bg-white p-3.5 rounded-2xl border border-slate-200/90 shadow-premium space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search deals by title, client name, or amount..."
+              className="w-full pl-9 pr-8 py-2 text-xs bg-slate-50 border border-slate-200/80 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800 transition-all font-medium"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center gap-2 text-xs">
+            <Filter className="w-3.5 h-3.5 text-slate-400" />
+            <span className="text-slate-400 font-bold">Deal Type:</span>
+            <select
+              value={selectedType}
+              onChange={(e) => setSelectedType(e.target.value)}
+              className="bg-slate-50 border border-slate-200/80 rounded-xl px-3 py-1.5 font-bold text-slate-700 focus:outline-none cursor-pointer hover:bg-slate-100 transition-colors"
+            >
+              <option value="ALL">All Types ({deals.length})</option>
+              <option value="HYBRID_RETAINER">Hybrid Retainer</option>
+              <option value="SAAS_SUBSCRIPTION">SaaS Subscription</option>
+              <option value="SERVICE_PROJECT">Service Delivery Project</option>
+            </select>
+          </div>
+        </div>
+
+        {/* Filter status banner */}
+        {(search || selectedType !== 'ALL') && (
+          <div className="flex items-center justify-between text-xs bg-slate-50 px-3 py-1.5 rounded-xl text-slate-600 border border-slate-100">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-slate-900">
+                Found {filteredDeals.length} opportunity deals
+              </span>
+              {search && (
+                <span className="bg-blue-100 text-blue-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Keyword: "{search}"
+                </span>
+              )}
+              {selectedType !== 'ALL' && (
+                <span className="bg-purple-100 text-purple-700 text-[10px] font-semibold px-2 py-0.5 rounded-full">
+                  Type: {selectedType.replace('_', ' ')}
+                </span>
+              )}
+            </div>
+            <button
+              onClick={() => {
+                setSearch('');
+                setSelectedType('ALL');
+              }}
+              className="text-blue-600 hover:text-blue-700 font-bold text-[11px] cursor-pointer"
+            >
+              Reset Filters
+            </button>
+          </div>
+        )}
+      </div>
+
       {/* Kanban Board Columns */}
       <div className="flex gap-4 overflow-x-auto pb-6">
         {stages.map((stage) => {
-          const stageDeals = deals.filter((d) => d.stageId === stage.id);
+          const stageDeals = filteredDeals.filter((d) => d.stageId === stage.id);
           const stageTotal = stageDeals.reduce((sum, d) => sum + d.value, 0);
 
           return (
@@ -280,55 +446,92 @@ export function DealsKanbanClient({
                     No active deals in stage
                   </div>
                 ) : (
-                  stageDeals.map((deal) => (
-                    <div
-                      key={deal.id}
-                      className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-premium hover:-translate-y-0.5 transition-all duration-200 space-y-3 group relative overflow-hidden"
-                    >
-                      {/* Left accent bar on hover */}
+                  stageDeals.map((deal) => {
+                    const hasInvoices = deal.invoices && deal.invoices.length > 0;
+                    const isPaid = deal.invoices?.some((i) => i.status === 'PAID');
+
+                    return (
                       <div
-                        className="absolute left-0 top-0 bottom-0 w-1 opacity-0 group-hover:opacity-100 transition-opacity"
-                        style={{ backgroundColor: stage.color }}
-                      />
+                        key={deal.id}
+                        className="bg-white p-4 rounded-xl border border-slate-200/90 shadow-2xs hover:shadow-premium hover:-translate-y-0.5 transition-all duration-200 space-y-3 group relative overflow-hidden"
+                      >
+                        {/* Left accent bar on hover */}
+                        <div
+                          className="absolute left-0 top-0 bottom-0 w-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          style={{ backgroundColor: stage.color }}
+                        />
 
-                      <div className="flex items-start justify-between gap-2">
-                        <span className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug">
-                          {deal.title}
-                        </span>
-                        <button
-                          onClick={() => handleDeleteDeal(deal.id, deal.title)}
-                          title="Delete deal"
-                          className="text-slate-300 hover:text-red-500 p-1 rounded transition-colors opacity-0 group-hover:opacity-100"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
+                        <div className="flex items-start justify-between gap-2">
+                          <button
+                            onClick={() => openEditModal(deal)}
+                            className="text-xs font-bold text-slate-900 group-hover:text-blue-600 transition-colors leading-snug text-left cursor-pointer hover:underline"
+                          >
+                            {deal.title}
+                          </button>
+                          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <button
+                              onClick={() => openEditModal(deal)}
+                              title="Edit Deal & Payment Details"
+                              className="text-slate-400 hover:text-blue-600 p-1 rounded transition-colors cursor-pointer"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteDeal(deal.id, deal.title)}
+                              title="Delete deal"
+                              className="text-slate-300 hover:text-red-500 p-1 rounded transition-colors cursor-pointer"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
 
-                      <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
-                        <Building2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
-                        <span className="truncate font-medium">{deal.organization.name}</span>
-                      </div>
+                        <div className="flex items-center gap-1.5 text-[11px] text-slate-600 bg-slate-50 p-2 rounded-lg border border-slate-100">
+                          <Building2 className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+                          <span className="truncate font-medium">{deal.organization.name}</span>
+                        </div>
 
-                      {/* Stage Dropdown & Value */}
-                      <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                        <span className="font-extrabold text-slate-900 text-xs">
-                          {formatCurrency(deal.value)}
-                        </span>
-                        <select
-                          aria-label={`Change stage for ${deal.title}`}
-                          value={deal.stageId}
-                          onChange={(e) => handleStageChange(deal.id, e.target.value)}
-                          className="text-[10px] bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer transition-colors"
-                        >
-                          {stages.map((s) => (
-                            <option key={s.id} value={s.id}>
-                              → {s.name}
-                            </option>
-                          ))}
-                        </select>
+                        {/* Payment & Invoice Status Tag */}
+                        {hasInvoices && (
+                          <div className="flex items-center justify-between text-[10px] px-2 py-1 rounded-md bg-emerald-50 border border-emerald-100 text-emerald-800 font-semibold">
+                            <span className="flex items-center gap-1">
+                              <Receipt className="w-3 h-3 text-emerald-600" />
+                              {deal.invoices![0].invoiceNumber}
+                            </span>
+                            <span className={`px-1.5 py-0.2 rounded text-[9px] font-bold ${
+                              isPaid ? 'bg-emerald-600 text-white' : 'bg-blue-600 text-white'
+                            }`}>
+                              {isPaid ? 'PAID' : 'SENT'}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Stage Dropdown & Payment Value */}
+                        <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                          <div>
+                            <span className="font-extrabold text-slate-900 text-xs block">
+                              {formatCurrency(deal.value)}
+                            </span>
+                            <span className="text-[9px] font-semibold text-slate-400 uppercase">
+                              {deal.dealType ? deal.dealType.replace('_', ' ') : 'Retainer'}
+                            </span>
+                          </div>
+                          <select
+                            aria-label={`Change stage for ${deal.title}`}
+                            value={deal.stageId}
+                            onChange={(e) => handleStageChange(deal.id, e.target.value)}
+                            className="text-[10px] bg-slate-100 hover:bg-slate-200/80 border border-slate-200 rounded-lg px-2 py-1 font-bold text-slate-700 focus:outline-none focus:ring-1 focus:ring-blue-500 cursor-pointer transition-colors"
+                          >
+                            {stages.map((s) => (
+                              <option key={s.id} value={s.id}>
+                                → {s.name}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
@@ -347,7 +550,7 @@ export function DealsKanbanClient({
               </h2>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -362,7 +565,7 @@ export function DealsKanbanClient({
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
                   placeholder="e.g. Enterprise Cloud Migration Retainer"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
                 />
               </div>
 
@@ -381,7 +584,7 @@ export function DealsKanbanClient({
                   <select
                     value={newStageId}
                     onChange={(e) => setNewStageId(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
+                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium cursor-pointer"
                   >
                     {stages.map((s) => (
                       <option key={s.id} value={s.id}>
@@ -392,7 +595,7 @@ export function DealsKanbanClient({
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Deal Value (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">Deal / Payment Value (₹)</label>
                   <input
                     type="number"
                     required
@@ -404,11 +607,11 @@ export function DealsKanbanClient({
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Deal Type</label>
+                <label className="block font-bold text-slate-700 mb-1">Commercial Deal Type</label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
+                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium cursor-pointer"
                 >
                   <option value="HYBRID_RETAINER">Hybrid Retainer</option>
                   <option value="SAAS_SUBSCRIPTION">SaaS Subscription</option>
@@ -420,17 +623,191 @@ export function DealsKanbanClient({
                 <button
                   type="button"
                   onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold"
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-glow-blue flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-glow-blue flex items-center gap-1.5 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Create Deal
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT DEAL & PAYMENT DETAILS MODAL */}
+      {editingDeal && (
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+                  <KanbanSquare className="w-5 h-5" />
+                </div>
+                <div>
+                  <h2 className="text-base font-extrabold text-slate-900">
+                    Deal & Payment Governance
+                  </h2>
+                  <p className="text-[10px] text-slate-400 font-mono">
+                    Client: {editingDeal.organization.name}
+                  </p>
+                </div>
+              </div>
+              <button
+                onClick={() => setEditingDeal(null)}
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleUpdateDeal} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">Deal Title</label>
+                <input
+                  type="text"
+                  required
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-bold"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Contract / Payment Amount (₹)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    value={editValue}
+                    onChange={(e) => setEditValue(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-black text-sm"
+                  />
+                  <span className="text-[10px] text-slate-400 mt-0.5 block">
+                    Syncs to invoices upon Closed Won
+                  </span>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Pipeline Stage</label>
+                  <select
+                    value={editStageId}
+                    onChange={(e) => setEditStageId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold cursor-pointer"
+                  >
+                    {stages.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.probability}%)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Commercial Deal Type</label>
+                  <select
+                    value={editType}
+                    onChange={(e) => setEditType(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold cursor-pointer"
+                  >
+                    <option value="HYBRID_RETAINER">Hybrid Retainer</option>
+                    <option value="SAAS_SUBSCRIPTION">SaaS Subscription</option>
+                    <option value="SERVICE_PROJECT">Service Delivery Project</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">Expected Close Date</label>
+                  <input
+                    type="date"
+                    value={editCloseDate}
+                    onChange={(e) => setEditCloseDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
+                  />
+                </div>
+              </div>
+
+              {/* Linked Payment & Invoicing Information */}
+              <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-2">
+                <div className="flex items-center justify-between text-[11px] font-bold text-slate-700">
+                  <span className="flex items-center gap-1.5">
+                    <Receipt className="w-3.5 h-3.5 text-blue-600" />
+                    Associated Invoicing & Payments
+                  </span>
+                  {editingDeal.invoices && editingDeal.invoices.length > 0 ? (
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                      {editingDeal.invoices.length} Invoice Linked
+                    </span>
+                  ) : (
+                    <span className="text-[10px] text-slate-400">Not Billed Yet</span>
+                  )}
+                </div>
+
+                {editingDeal.invoices && editingDeal.invoices.length > 0 ? (
+                  <div className="space-y-1.5">
+                    {editingDeal.invoices.map((inv) => (
+                      <div
+                        key={inv.id}
+                        className="bg-white p-2.5 rounded-xl border border-slate-200/80 flex items-center justify-between text-xs"
+                      >
+                        <div>
+                          <div className="font-mono font-bold text-slate-900">{inv.invoiceNumber}</div>
+                          <div className="text-[10px] text-slate-400">Total: {formatCurrency(inv.totalAmount)}</div>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                              inv.status === 'PAID'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : 'bg-blue-100 text-blue-800'
+                            }`}
+                          >
+                            {inv.status}
+                          </span>
+                          <Link
+                            href="/invoices"
+                            className="p-1 text-slate-400 hover:text-blue-600"
+                            title="View Invoices Module"
+                          >
+                            <ExternalLink className="w-3.5 h-3.5" />
+                          </Link>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="text-[11px] text-slate-500 leading-relaxed">
+                    When this deal is moved to <span className="font-bold text-emerald-600">Closed Won</span>, an invoice with the exact contract payment amount (₹{(parseFloat(editValue) || 0).toLocaleString()}) and tax details will be automatically generated and linked.
+                  </p>
+                )}
+              </div>
+
+              {/* Action Buttons */}
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setEditingDeal(null)}
+                  className="px-4 py-2.5 rounded-xl border border-slate-200 text-slate-600 hover:bg-slate-50 font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={submitting}
+                  className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold shadow-glow-blue flex items-center gap-1.5 cursor-pointer"
+                >
+                  {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+                  Save Payment & Deal Details
                 </button>
               </div>
             </form>

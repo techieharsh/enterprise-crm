@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
+import { SearchableManagerSelect } from '@/components/ui/SearchableManagerSelect';
 import {
   Briefcase,
   Plus,
@@ -68,7 +69,8 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
   const [searchTerm, setSearchTerm] = useState('');
   const [showModal, setShowModal] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ type: 'success' | 'error'; message: string; title?: string } | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
   const [addingMilestoneFor, setAddingMilestoneFor] = useState<string | null>(null);
   const [newMilestoneTitle, setNewMilestoneTitle] = useState('');
 
@@ -101,8 +103,9 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orgId || !projectName) {
-      alert('Please select a client and enter project name');
+    setModalError(null);
+    if (!orgId || !projectName.trim()) {
+      setModalError('Please select a target client organization and specify a project title.');
       return;
     }
 
@@ -112,7 +115,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: projectName,
+          name: projectName.trim(),
           organizationId: orgId,
           budget: parseFloat(budget) || 0,
           billableType,
@@ -127,11 +130,16 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
       setProjects((prev) => [data.project, ...prev]);
       setShowModal(false);
       setProjectName('');
-      setToast(`Created project ${data.project.code} for ${data.project.organization.name}!`);
+      setModalError(null);
+      setToast({
+        type: 'success',
+        title: 'Project Initialized',
+        message: `Created project ${data.project.code} for ${data.project.organization.name}!`,
+      });
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating project');
+      setModalError(err.message || 'Error creating project. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -161,10 +169,19 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
           };
         })
       );
-      setToast(`Milestone marked as ${nextStatus.replace('_', ' ')}!`);
+      setToast({
+        type: 'success',
+        title: 'Milestone Updated',
+        message: `Milestone marked as ${nextStatus.replace('_', ' ')}!`,
+      });
       setTimeout(() => setToast(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'Error updating milestone');
+      setToast({
+        type: 'error',
+        title: 'Update Error',
+        message: err.message || 'Error updating milestone',
+      });
+      setTimeout(() => setToast(null), 4000);
     }
   };
 
@@ -196,10 +213,19 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
       );
       setNewMilestoneTitle('');
       setAddingMilestoneFor(null);
-      setToast(`Added milestone "${data.milestone.title}"!`);
+      setToast({
+        type: 'success',
+        title: 'Milestone Added',
+        message: `Added milestone "${data.milestone.title}"!`,
+      });
       setTimeout(() => setToast(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'Error adding milestone');
+      setToast({
+        type: 'error',
+        title: 'Milestone Error',
+        message: err.message || 'Error adding milestone',
+      });
+      setTimeout(() => setToast(null), 4000);
     }
   };
 
@@ -216,10 +242,19 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
       setProjects((prev) =>
         prev.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
       );
-      setToast(`Project status updated to ${newStatus}`);
+      setToast({
+        type: 'success',
+        title: 'Project Status Updated',
+        message: `Project status changed to ${newStatus.replace('_', ' ')}!`,
+      });
       setTimeout(() => setToast(null), 3000);
     } catch (err: any) {
-      alert(err.message || 'Error updating project status');
+      setToast({
+        type: 'error',
+        title: 'Status Update Error',
+        message: err.message || 'Error updating project status',
+      });
+      setTimeout(() => setToast(null), 4000);
     }
   };
 
@@ -231,11 +266,20 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
       if (!res.ok) throw new Error('Failed to delete project');
 
       setProjects((prev) => prev.filter((p) => p.id !== id));
-      setToast(`Deleted project ${code}`);
+      setToast({
+        type: 'success',
+        title: 'Project Removed',
+        message: `Deleted project ${code}`,
+      });
       setTimeout(() => setToast(null), 3000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error deleting project');
+      setToast({
+        type: 'error',
+        title: 'Deletion Error',
+        message: err.message || 'Error deleting project',
+      });
+      setTimeout(() => setToast(null), 4000);
     }
   };
 
@@ -245,16 +289,45 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
 
   return (
     <div className="space-y-6 animate-fade-in">
-      {/* Toast Notification */}
+      {/* Professional Toast Notification */}
       {toast && (
-        <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-premium animate-slide-down">
-          <span className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-            {toast}
+        <div
+          className={`border text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-premium animate-slide-down ${
+            toast.type === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-800'
+              : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+          }`}
+        >
+          <span className="flex items-center gap-2.5">
+            {toast.type === 'error' ? (
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+            ) : (
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+            )}
+            <div>
+              {toast.title && <span className="font-bold mr-1.5">{toast.title}:</span>}
+              <span>{toast.message}</span>
+            </div>
           </span>
-          <span className="text-[10px] text-emerald-600 font-mono font-bold bg-white px-2 py-0.5 rounded-full border border-emerald-200">
-            Delivery Synchronized
-          </span>
+          <div className="flex items-center gap-2">
+            <span
+              className={`text-[10px] font-mono font-bold bg-white px-2 py-0.5 rounded-full border ${
+                toast.type === 'error'
+                  ? 'text-rose-600 border-rose-200'
+                  : 'text-emerald-600 border-emerald-200'
+              }`}
+            >
+              {toast.type === 'error' ? 'Action Required' : 'Delivery Synchronized'}
+            </span>
+            <button
+              onClick={() => setToast(null)}
+              className={`p-0.5 rounded hover:bg-black/5 ${
+                toast.type === 'error' ? 'text-rose-400 hover:text-rose-700' : 'text-emerald-400 hover:text-emerald-700'
+              }`}
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 
@@ -275,7 +348,10 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
         </div>
 
         <button
-          onClick={() => setShowModal(true)}
+          onClick={() => {
+            setModalError(null);
+            setShowModal(true);
+          }}
           className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl shadow-glow-purple hover:shadow-lg transition-all transform hover:-translate-y-0.5 flex items-center gap-2 self-start sm:self-auto cursor-pointer"
         >
           <Plus className="w-4 h-4" />
@@ -583,12 +659,37 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                   <p className="text-[11px] text-slate-500">Initiate implementation, retainer scope, or SLA onboarding</p>
                 </div>
               </div>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+              <button
+                onClick={() => {
+                  setModalError(null);
+                  setShowModal(false);
+                }}
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
+              >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-4 text-xs">
+              {modalError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl flex items-start justify-between gap-2 text-xs animate-slide-down">
+                  <div className="flex items-start gap-2">
+                    <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                    <div>
+                      <p className="font-bold text-rose-900">Project Creation Notice</p>
+                      <p className="text-rose-700 text-[11px] mt-0.5">{modalError}</p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setModalError(null)}
+                    className="text-rose-400 hover:text-rose-700 p-0.5 rounded cursor-pointer"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
               {/* Searchable Client Selector */}
               <SearchableClientSelect
                 label="Target Client Organization"
@@ -637,20 +738,13 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-slate-700 mb-1">Project Manager (PM)</label>
-                  <select
-                    value={managerId}
-                    onChange={(e) => setManagerId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 font-bold"
-                  >
-                    {managers.map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.name} ({m.role})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                <SearchableManagerSelect
+                  label="Project Manager (PM)"
+                  managers={managers}
+                  value={managerId}
+                  onChange={(id) => setManagerId(id)}
+                  required
+                />
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Target Go-Live Date</label>

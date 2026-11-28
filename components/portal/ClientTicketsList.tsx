@@ -83,7 +83,8 @@ export function ClientTicketsList({ initialTickets, organizationId, orgName }: C
       setTimeout(() => setToast(null), 5000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error submitting ticket');
+      setToast(err.message || 'Error submitting ticket. Please try again.');
+      setTimeout(() => setToast(null), 5000);
     } finally {
       setSubmitting(false);
     }
