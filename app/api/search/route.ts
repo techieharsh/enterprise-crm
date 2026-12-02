@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { FEATURES } from '@/lib/features';
 
 export async function GET(req: NextRequest) {
   try {
@@ -74,23 +75,25 @@ export async function GET(req: NextRequest) {
         },
         take: 4,
       }),
-      prisma.ticket.findMany({
-        where: {
-          OR: [
-            { ticketNumber: { contains: query } },
-            { subject: { contains: query } },
-          ],
-        },
-        select: {
-          id: true,
-          ticketNumber: true,
-          subject: true,
-          priority: true,
-          status: true,
-          organization: { select: { name: true } },
-        },
-        take: 4,
-      }),
+      FEATURES.tickets
+        ? prisma.ticket.findMany({
+            where: {
+              OR: [
+                { ticketNumber: { contains: query } },
+                { subject: { contains: query } },
+              ],
+            },
+            select: {
+              id: true,
+              ticketNumber: true,
+              subject: true,
+              priority: true,
+              status: true,
+              organization: { select: { name: true } },
+            },
+            take: 4,
+          })
+        : Promise.resolve([]),
       prisma.user.findMany({
         where: {
           OR: [

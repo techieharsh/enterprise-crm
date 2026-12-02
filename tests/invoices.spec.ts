@@ -3,7 +3,8 @@ import { test, expect, TEST_USERS, loginAs } from './fixtures';
 test.describe('Invoicing & Billing Automation', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, TEST_USERS.superAdmin.email);
-    await page.goto('/invoices', { waitUntil: 'domcontentloaded' });
+    await page.goto('/invoices');
+    await page.waitForLoadState('networkidle');
   });
 
   test('should render Billing KPI cards and invoice ledger', async ({ page }) => {
@@ -50,10 +51,10 @@ test.describe('Invoicing & Billing Automation', () => {
     await viewBtn.click();
 
     // Verify Tax Invoice modal renders with details
-    await expect(page.getByText(/TAX INVOICE & PAYMENT RECEIPT/i)).toBeVisible();
+    await expect(page.getByText(/TAX INVOICE/i).first()).toBeVisible();
     await expect(page.getByText(/Billed To/i)).toBeVisible();
 
     // Close modal
-    await page.getByRole('button', { name: /Close Document/i }).or(page.locator('button:has(svg.lucide-x)')).first().click();
+    await page.locator('div.fixed button:has(svg.lucide-x)').click({ force: true });
   });
 });

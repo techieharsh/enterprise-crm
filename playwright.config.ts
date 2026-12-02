@@ -19,7 +19,7 @@ export default defineConfig({
     ['list']
   ],
   use: {
-    baseURL: process.env.BASE_URL || 'http://127.0.0.1:3000',
+    baseURL: process.env.BASE_URL || 'http://127.0.0.1:3333',
     navigationTimeout: 90 * 1000,
     actionTimeout: 20 * 1000,
     trace: 'on-first-retry',
@@ -37,9 +37,9 @@ export default defineConfig({
       },
     },
   ],
-  webServer: {
-    command: 'npx next dev -p 3000 -H 127.0.0.1',
-    url: 'http://127.0.0.1:3000',
+  webServer: process.env.BASE_URL ? undefined : {
+    command: 'node ./node_modules/next/dist/bin/next dev -p 3333 -H 127.0.0.1',
+    url: 'http://127.0.0.1:3333',
     reuseExistingServer: true,
     timeout: 120 * 1000,
     stdout: 'pipe',

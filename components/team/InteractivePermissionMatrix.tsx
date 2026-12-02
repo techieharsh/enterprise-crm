@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldCheck, Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react';
 import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
+import { isFeatureRouteEnabled } from '@/lib/features';
 
 interface ModuleDef {
   name: string;
@@ -28,7 +29,7 @@ const modulesList: ModuleDef[] = [
   { name: 'Marketing Drip Campaigns', route: '/campaigns' },
   { name: 'Workflow Event Rules', route: '/workflows' },
   { name: 'Audit Trail & Compliance', route: '/audit' },
-];
+].filter((mod) => isFeatureRouteEnabled(mod.route));
 
 const rolesList: UserRole[] = [
   'SUPER_ADMIN',

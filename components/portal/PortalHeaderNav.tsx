@@ -16,6 +16,7 @@ import {
   KeyRound
 } from 'lucide-react';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { FEATURES } from '@/lib/features';
 
 export interface OrgOption {
   id: string;
@@ -100,18 +101,20 @@ export function PortalHeaderNav({
           ) : null}
 
           <div className={`flex items-center gap-3 ${isStaff ? 'pl-3 sm:pl-4 border-l border-slate-800' : ''}`}>
-            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center font-bold text-sm border border-emerald-500/30">
-              CP
-            </div>
+            <img
+              src="/tishha-logo.jpg"
+              alt="Tishha Consultants LLP"
+              className="w-9 h-9 rounded-full object-cover border border-emerald-400/40 bg-white shrink-0"
+            />
             <div>
               <div className="text-sm font-bold tracking-tight text-white flex items-center gap-2">
                 Client Service Portal
                 <span className="text-[10px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold">
-                  {isStaff ? 'Secure Staff Audit View' : 'Dedicated Client Account'}
+                  {isStaff ? 'Secure Staff Audit View' : 'Tishha Consultants LLP'}
                 </span>
               </div>
               <p className="text-[11px] text-slate-400 hidden sm:block">
-                {isStaff ? `${organizations.length}+ Enterprise & Mid-Market Accounts` : `${currentOrg?.name || 'Verified Client'} • Self-Service Hub`}
+                {isStaff ? `Tishha Consultants LLP • ${organizations.length}+ Accounts` : `${currentOrg?.name || 'Verified Client'} • Self-Service Hub`}
               </p>
             </div>
           </div>
@@ -262,17 +265,19 @@ export function PortalHeaderNav({
           Invoices & Payments
         </Link>
 
-        <Link
-          href={getNavLink('/portal/tickets')}
-          className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap text-xs font-semibold ${
-            isTicketsActive
-              ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 shadow-2xs'
-              : 'hover:text-slate-900 text-slate-600 hover:bg-slate-100/70 border border-transparent'
-          }`}
-        >
-          <LifeBuoy className={`w-4 h-4 ${isTicketsActive ? 'text-emerald-600' : 'text-slate-400'}`} />
-          Support Desk
-        </Link>
+        {FEATURES.tickets && (
+          <Link
+            href={getNavLink('/portal/tickets')}
+            className={`px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-all whitespace-nowrap text-xs font-semibold ${
+              isTicketsActive
+                ? 'bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 shadow-2xs'
+                : 'hover:text-slate-900 text-slate-600 hover:bg-slate-100/70 border border-transparent'
+            }`}
+          >
+            <LifeBuoy className={`w-4 h-4 ${isTicketsActive ? 'text-emerald-600' : 'text-slate-400'}`} />
+            Support Desk
+          </Link>
+        )}
       </nav>
     </div>
 

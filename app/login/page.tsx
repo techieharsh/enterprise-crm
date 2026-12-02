@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
+import { FEATURES } from '@/lib/features';
 import {
   Building2,
   ShieldCheck,
@@ -20,11 +21,21 @@ export default function LoginPage() {
   const router = useRouter();
   const [tab, setTab] = useState<'staff' | 'client'>('staff');
   const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('demo123');
+  const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('passwordChanged') === '1') {
+        setNotice('Your password has been updated and you were signed out. Please log in with your new password.');
+      }
+    }
+  }, []);
 
   const staffProfiles = [
     { name: 'Alex Vance', email: 'alex.vance@company.com', role: 'Super Admin', dept: 'Executive / CEO', color: 'from-blue-600 to-indigo-600' },
@@ -41,13 +52,23 @@ export default function LoginPage() {
     { name: 'Omni Cloud Contact', email: 'jennifer.williams@omnicloud.com', company: 'Omni Cloud Systems (Enterprise Tier 1)' },
   ];
 
-  const handleLogin = async (targetEmail: string, explicitPassword?: string) => {
+  const handleLogin = async (
+    targetEmail: string,
+    explicitPassword?: string,
+    isDemoQuickLogin?: boolean
+  ) => {
     setLoading(true);
     setError(null);
+    setNotice(null);
     try {
-      const payload: { email: string; password?: string } = { email: targetEmail };
+      const payload: { email: string; password?: string; isDemoQuickLogin?: boolean } = {
+        email: targetEmail,
+      };
       if (explicitPassword !== undefined) {
         payload.password = explicitPassword;
+      }
+      if (isDemoQuickLogin) {
+        payload.isDemoQuickLogin = true;
       }
       const res = await fetch('/api/auth/login', {
         method: 'POST',
@@ -57,6 +78,10 @@ export default function LoginPage() {
 
       const data = await res.json();
       if (!res.ok) {
+        if (data.requirePassword) {
+          setEmail(targetEmail);
+          setPassword('');
+        }
         throw new Error(data.error || 'Failed to authenticate');
       }
 
@@ -74,14 +99,16 @@ export default function LoginPage() {
       <div className="w-full max-w-xl">
         {/* Header Branding */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-blue-500 to-indigo-600 text-white shadow-xl shadow-blue-500/25 mb-4">
-            <Building2 className="w-7 h-7" />
-          </div>
+          <img
+            src="/tishha-logo.jpg"
+            alt="Tishha Consultants LLP"
+            className="w-20 h-20 rounded-full object-cover mx-auto border-2 border-white/80 shadow-xl mb-4 bg-white"
+          />
           <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
-            Enterprise CRM & Portal
+            Tishha Consultants LLP
           </h1>
-          <p className="text-sm text-slate-400 mt-1.5">
-            Active Clients • Dual-Sided Operations
+          <p className="text-sm text-slate-300 mt-1.5">
+            CRM &amp; Client Portal
           </p>
         </div>
 
@@ -112,6 +139,13 @@ export default function LoginPage() {
           </div>
 
           <div className="p-6 sm:p-8 space-y-6">
+            {notice && (
+              <div className="bg-emerald-50 text-emerald-800 border border-emerald-200 px-4 py-3 rounded-xl text-xs font-medium flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                <span>{notice}</span>
+              </div>
+            )}
+
             {error && (
               <div className="bg-red-50 text-red-700 border border-red-200 px-4 py-3 rounded-xl text-xs font-medium">
                 {error}
@@ -148,15 +182,18 @@ export default function LoginPage() {
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Password
                   </label>
-                  <span className="text-[10px] text-slate-400 font-medium">Default: demo123</span>
+                  {FEATURES.demoQuickLogin && (
+                    <span className="text-[10px] text-slate-400 font-medium">Default: demo123</span>
+                  )}
                 </div>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
+                    required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
+                    placeholder="Enter your password"
                     className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800"
                   />
                   <button
@@ -185,6 +222,7 @@ export default function LoginPage() {
             </form>
 
             {/* Quick 1-Click Role Switch / Demo Logins */}
+            {FEATURES.demoQuickLogin && (
             <div className="pt-4 border-t border-slate-100">
               <div className="flex items-center justify-between text-xs font-bold text-slate-500 mb-3 uppercase tracking-wider">
                 <span className="flex items-center gap-1.5">
@@ -202,7 +240,7 @@ export default function LoginPage() {
                     <button
                       key={p.email}
                       type="button"
-                      onClick={() => handleLogin(p.email)}
+                      onClick={() => handleLogin(p.email, undefined, true)}
                       disabled={loading}
                       className="w-full text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-all flex items-center justify-between group"
                     >
@@ -229,7 +267,7 @@ export default function LoginPage() {
                     <button
                       key={cp.email}
                       type="button"
-                      onClick={() => handleLogin(cp.email)}
+                      onClick={() => handleLogin(cp.email, undefined, true)}
                       disabled={loading}
                       className="w-full text-left p-3 rounded-xl border border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/50 transition-all flex items-center justify-between group"
                     >
@@ -252,6 +290,7 @@ export default function LoginPage() {
                 )}
               </div>
             </div>
+            )}
           </div>
         </div>
 

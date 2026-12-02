@@ -145,15 +145,19 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
           {/* Header Branding */}
           <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-200">
             <div>
-              <div className="flex items-center gap-2 text-emerald-700 font-black text-xl tracking-tight">
-                <Receipt className="w-6 h-6" />
-                <span>ENTERPRISE CRM TECH PVT LTD</span>
+              <div className="flex items-center gap-3 text-emerald-800 font-black text-xl tracking-tight">
+                <img
+                  src="/tishha-logo.jpg"
+                  alt="Tishha Consultants LLP"
+                  className="w-11 h-11 rounded-full object-cover border border-slate-200 bg-white shrink-0"
+                />
+                <span>TISHHA CONSULTANTS LLP</span>
               </div>
-              <div className="text-slate-500 text-xs mt-1 space-y-0.5">
+              <div className="text-slate-500 text-xs mt-1.5 space-y-0.5">
+                <p>Healthcare &amp; Hospital Consultancy Services</p>
                 <p>Cyber City Technology Park, Level 4, Tower B</p>
                 <p>Bareilly, Uttar Pradesh - 243001, India</p>
                 <p className="font-mono text-slate-700">GSTIN: 09AAACE1234F1Z8 • PAN: AAACE1234F</p>
-                <p>Email: billing@enterprisecrm.io • Phone: +91 98765 43210</p>
               </div>
             </div>
 

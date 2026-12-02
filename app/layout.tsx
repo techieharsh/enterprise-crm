@@ -2,8 +2,11 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Enterprise CRM - 360° Operations & Client Portal',
-  description: 'Enterprise CRM Software for 50 internal team members and 100+ client accounts',
+  title: 'Tishha Consultants LLP - CRM & Client Portal',
+  description: 'CRM & Operations Platform for Tishha Consultants LLP',
+  icons: {
+    icon: '/tishha-logo.jpg',
+  },
 };
 
 export default function RootLayout({

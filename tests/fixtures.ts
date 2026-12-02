@@ -33,10 +33,17 @@ export const TEST_USERS = {
  * Log in as a given user via API and set session cookie
  */
 export async function loginAs(page: Page, email: string = TEST_USERS.superAdmin.email) {
-  const response = await page.request.post('/api/auth/login', {
+  let response = await page.request.post('/api/auth/login', {
     data: { email },
     timeout: 30000,
   });
+  for (let attempt = 0; attempt < 2 && !response.ok(); attempt++) {
+    await page.waitForTimeout(500);
+    response = await page.request.post('/api/auth/login', {
+      data: { email },
+      timeout: 30000,
+    });
+  }
   expect(response.ok()).toBeTruthy();
   const data = await response.json();
   return data;

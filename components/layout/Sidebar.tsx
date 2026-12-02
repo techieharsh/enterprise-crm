@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -15,74 +15,67 @@ import {
   FileText,
   MailCheck,
   Zap,
-  Shield,
   History,
   PhoneCall,
   UserCheck,
-  ChevronRight,
-  Sparkles
+  ChevronDown,
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { UserRole, ROLE_CONFIGS, isRouteAllowed } from '@/lib/permissions';
+import { isFeatureRouteEnabled, FEATURES } from '@/lib/features';
 
-interface NavSection {
-  title: string;
-  items: {
-    name: string;
-    href: string;
-    icon: React.ElementType;
-    badge?: string;
-  }[];
+interface NavItem {
+  name: string;
+  href: string;
+  icon: React.ElementType;
 }
 
-const allNavSections: NavSection[] = [
+interface NavGroup {
+  id: string;
+  title: string;
+  collapsible?: boolean;
+  items: NavItem[];
+}
+
+const navGroups: NavGroup[] = [
   {
-    title: 'Core & Analytics',
+    id: 'overview',
+    title: 'Overview',
+    items: [{ name: 'Dashboard', href: '/', icon: LayoutDashboard }],
+  },
+  {
+    id: 'sales',
+    title: 'Sales',
     items: [
-      { name: 'Executive BI Dashboard', href: '/', icon: LayoutDashboard },
+      { name: 'Leads', href: '/leads', icon: Users2 },
+      { name: 'Deals', href: '/deals', icon: KanbanSquare },
+      { name: 'Clients', href: '/accounts', icon: Building2 },
+      { name: 'Activities', href: '/activities', icon: PhoneCall },
     ],
   },
   {
-    title: 'Sales & Client CRM',
+    id: 'work',
+    title: 'Work & Billing',
     items: [
-      { name: 'Deals & Pipeline', href: '/deals', icon: KanbanSquare, badge: 'Kanban' },
-      { name: 'Client Accounts', href: '/accounts', icon: Building2, badge: '105' },
-      { name: 'Lead Ingestion', href: '/leads', icon: Users2 },
-      { name: 'Omnichannel Calls', href: '/activities', icon: PhoneCall },
+      { name: 'Projects', href: '/projects', icon: Briefcase },
+      { name: 'Timesheets', href: '/timesheets', icon: Clock },
+      { name: 'Tickets', href: '/tickets', icon: LifeBuoy },
+      { name: 'Contracts', href: '/contracts', icon: FileText },
+      { name: 'Invoices', href: '/invoices', icon: CreditCard },
     ],
   },
   {
-    title: 'Delivery & Services',
+    id: 'admin',
+    title: FEATURES.campaigns || FEATURES.workflows ? 'Admin & Growth' : 'Admin',
+    collapsible: true,
     items: [
-      { name: 'Client Projects', href: '/projects', icon: Briefcase, badge: 'Active' },
-      { name: 'Time & Billable Hours', href: '/timesheets', icon: Clock },
-    ],
-  },
-  {
-    title: 'Support & Contracts',
-    items: [
-      { name: 'Helpdesk & SLA Tickets', href: '/tickets', icon: LifeBuoy, badge: 'SLA' },
-      { name: 'Contracts & E-Sign', href: '/contracts', icon: FileText },
-    ],
-  },
-  {
-    title: 'Finance & Invoicing',
-    items: [
-      { name: 'Invoices & Retainers', href: '/invoices', icon: CreditCard, badge: 'Billing' },
-    ],
-  },
-  {
-    title: 'Automation & Growth',
-    items: [
-      { name: 'Marketing Drip Sequences', href: '/campaigns', icon: MailCheck },
-      { name: 'Workflow Event Rules', href: '/workflows', icon: Zap },
-    ],
-  },
-  {
-    title: 'Governance & RBAC',
-    items: [
-      { name: '50 Team Members & RBAC', href: '/team', icon: UserCheck, badge: '50' },
-      { name: 'Audit Trail & Compliance', href: '/audit', icon: History },
+      { name: 'Campaigns', href: '/campaigns', icon: MailCheck },
+      { name: 'Automations', href: '/workflows', icon: Zap },
+      { name: 'Team', href: '/team', icon: UserCheck },
+      { name: 'Audit Log', href: '/audit', icon: History },
     ],
   },
 ];
@@ -90,14 +83,25 @@ const allNavSections: NavSection[] = [
 interface SidebarProps {
   currentRole?: UserRole;
   allowedRoutes?: string[];
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
+  mobileOpen?: boolean;
+  onCloseMobile?: () => void;
 }
 
-export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarProps) {
+export function Sidebar({
+  currentRole = 'SUPER_ADMIN',
+  allowedRoutes,
+  isCollapsed = false,
+  onToggleCollapse,
+  mobileOpen = false,
+  onCloseMobile,
+}: SidebarProps) {
   const pathname = usePathname();
   const roleConfig = ROLE_CONFIGS[currentRole] || ROLE_CONFIGS.SUPER_ADMIN;
 
-  // Dynamic route checking
   const checkAllowed = (href: string) => {
+    if (!isFeatureRouteEnabled(href)) return false;
     if (allowedRoutes && allowedRoutes.length > 0) {
       if (allowedRoutes.includes(href)) return true;
       return allowedRoutes.some((allowed) => allowed !== '/' && href.startsWith(allowed));
@@ -105,106 +109,180 @@ export function Sidebar({ currentRole = 'SUPER_ADMIN', allowedRoutes }: SidebarP
     return isRouteAllowed(currentRole, href);
   };
 
-  const filteredSections = allNavSections
-    .map((section) => ({
-      ...section,
-      items: section.items.filter((item) => checkAllowed(item.href)),
+  const filteredGroups = navGroups
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) => checkAllowed(item.href)),
     }))
-    .filter((section) => section.items.length > 0);
+    .filter((group) => group.items.length > 0);
 
-  const totalAuthorized = filteredSections.reduce((acc, s) => acc + s.items.length, 0);
+  const adminGroup = filteredGroups.find((g) => g.id === 'admin');
+  const isAdminRouteActive = Boolean(
+    adminGroup?.items.some((item) => pathname === item.href)
+  );
 
-  return (
-    <aside className="w-64 border-r border-slate-200/80 bg-white/95 backdrop-blur-md h-[calc(100vh-4rem)] sticky top-16 flex flex-col justify-between overflow-y-auto p-4 transition-all duration-300">
-      <div className="space-y-6">
-        {/* Role Pill Card */}
-        <div className="p-3 bg-gradient-to-br from-slate-900 to-indigo-950 rounded-2xl text-white shadow-premium relative overflow-hidden group">
-          <div className="absolute -right-4 -bottom-4 w-20 h-20 bg-blue-500/10 rounded-full blur-xl group-hover:bg-blue-500/20 transition-all duration-500" />
-          <div className="flex items-center justify-between text-[10px] font-semibold text-slate-300 uppercase tracking-wider mb-1">
-            <span>Security Context</span>
-            <span className="flex items-center gap-1 text-emerald-400 font-mono">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              Live
-            </span>
-          </div>
-          <div className="text-xs font-bold text-white truncate">
-            {roleConfig.label.split('/')[0]}
-          </div>
-          <div className="flex items-center justify-between mt-2 pt-2 border-t border-white/10 text-[10px] text-indigo-200">
-            <span>Modules Authorized</span>
-            <span className="font-bold text-white bg-white/15 px-1.5 py-0.5 rounded font-mono">
-              {totalAuthorized} / 12
-            </span>
-          </div>
-        </div>
+  // Collapse secondary Admin & Growth section by default unless user is on one of its pages
+  const [adminExpanded, setAdminExpanded] = useState(isAdminRouteActive);
 
-        {/* Navigation Sections */}
-        {filteredSections.map((section, idx) => (
-          <div key={idx} className="space-y-1">
-            <h3 className="text-[10px] font-bold text-slate-400 uppercase tracking-wider px-3 mb-1.5">
-              {section.title}
-            </h3>
-            <ul className="space-y-0.5">
-              {section.items.map((item) => {
-                const isActive = pathname === item.href;
-                const Icon = item.icon;
-                return (
-                  <li key={item.name}>
-                    <Link
-                      href={item.href}
+  useEffect(() => {
+    if (isAdminRouteActive) {
+      setAdminExpanded(true);
+    }
+  }, [isAdminRouteActive]);
+
+  const shortRoleLabel = roleConfig.label.split('/')[0].trim();
+
+  const renderNavContent = (compact: boolean) => (
+    <div className="flex flex-col justify-between h-full">
+      <div className="space-y-4">
+        {filteredGroups.map((group, idx) => {
+          const isCollapsible = Boolean(group.collapsible) && !compact;
+          const isOpen = !isCollapsible || adminExpanded;
+
+          return (
+            <div
+              key={group.id}
+              className={cn(idx > 0 && compact && 'pt-3 border-t border-slate-100')}
+            >
+              {!compact && group.id !== 'overview' && (
+                isCollapsible ? (
+                  <button
+                    type="button"
+                    onClick={() => setAdminExpanded((prev) => !prev)}
+                    aria-expanded={adminExpanded}
+                    className="w-full flex items-center justify-between px-3 py-1.5 text-[11px] font-semibold text-slate-400 hover:text-slate-600 uppercase tracking-wider transition-colors cursor-pointer"
+                  >
+                    <span>{group.title}</span>
+                    <ChevronDown
                       className={cn(
-                        'flex items-center justify-between px-3 py-2 text-xs font-medium rounded-xl transition-all duration-200 group relative',
-                        isActive
-                          ? 'bg-gradient-to-r from-blue-50 to-indigo-50/50 text-blue-700 font-bold shadow-2xs border border-blue-200/50'
-                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900 hover:translate-x-0.5'
+                        'w-3.5 h-3.5 transition-transform duration-200',
+                        adminExpanded ? 'rotate-180' : ''
                       )}
-                    >
-                      {/* Active Indicator Bar */}
-                      {isActive && (
-                        <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 rounded-r-full shadow-glow-blue" />
-                      )}
+                    />
+                  </button>
+                ) : (
+                  <h3 className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider px-3 mb-1">
+                    {group.title}
+                  </h3>
+                )
+              )}
 
-                      <div className="flex items-center gap-2.5">
-                        <Icon
+              {isOpen && (
+                <ul className="space-y-0.5 mt-1">
+                  {group.items.map((item) => {
+                    const isActive = pathname === item.href;
+                    const Icon = item.icon;
+                    return (
+                      <li key={item.href}>
+                        <Link
+                          href={item.href}
+                          title={compact ? item.name : undefined}
+                          onClick={onCloseMobile}
                           className={cn(
-                            'w-4 h-4 transition-transform duration-200 group-hover:scale-110',
-                            isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
-                          )}
-                        />
-                        <span className="truncate">{item.name}</span>
-                      </div>
-
-                      {item.badge && (
-                        <span
-                          className={cn(
-                            'text-[10px] font-bold px-1.5 py-0.5 rounded-full transition-colors',
+                            'flex items-center rounded-xl text-sm transition-colors duration-150 group relative',
+                            compact ? 'justify-center p-2.5' : 'gap-3 px-3 py-2',
                             isActive
-                              ? 'bg-blue-600 text-white shadow-2xs'
-                              : 'bg-slate-100 text-slate-600 group-hover:bg-slate-200'
+                              ? 'bg-blue-50 text-blue-700 font-semibold'
+                              : 'text-slate-600 hover:bg-slate-100/80 hover:text-slate-900 font-medium'
                           )}
                         >
-                          {item.badge}
-                        </span>
-                      )}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
+                          {isActive && !compact && (
+                            <span className="absolute left-0 top-1.5 bottom-1.5 w-1 bg-blue-600 rounded-r-full" />
+                          )}
+                          <Icon
+                            className={cn(
+                              'w-4 h-4 shrink-0',
+                              isActive
+                                ? 'text-blue-600'
+                                : 'text-slate-400 group-hover:text-slate-600'
+                            )}
+                          />
+                          {!compact && <span className="truncate">{item.name}</span>}
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+          );
+        })}
       </div>
 
-      {/* Footer System Badge */}
-      <div className="pt-4 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-400 px-2">
-        <div className="flex items-center gap-1.5">
-          <Shield className="w-3.5 h-3.5 text-indigo-500" />
-          <span className="font-medium">RBAC Enforced</span>
-        </div>
-        <span className="font-mono bg-slate-100 px-1.5 py-0.5 rounded text-slate-500 font-bold">
-          SOC2 Type II
-        </span>
+      {/* Sidebar Footer: Role context + Desktop Collapse Toggle */}
+      <div className="pt-3 mt-4 border-t border-slate-100 space-y-2">
+        {!compact && (
+          <div className="px-3 py-1.5 rounded-lg bg-slate-50 border border-slate-200/70">
+            <div className="text-[10px] font-medium text-slate-400 uppercase tracking-wider">
+              Access Role
+            </div>
+            <div className="text-xs font-semibold text-slate-700 truncate">
+              {shortRoleLabel}
+            </div>
+          </div>
+        )}
+
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            title={compact ? 'Expand sidebar' : 'Collapse sidebar'}
+            className={cn(
+              'hidden lg:flex items-center w-full rounded-xl text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer',
+              compact ? 'justify-center p-2.5' : 'gap-2.5 px-3 py-2'
+            )}
+          >
+            {compact ? (
+              <PanelLeftOpen className="w-4 h-4 shrink-0" />
+            ) : (
+              <>
+                <PanelLeftClose className="w-4 h-4 shrink-0" />
+                <span>Collapse Menu</span>
+              </>
+            )}
+          </button>
+        )}
       </div>
-    </aside>
+    </div>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside
+        className={cn(
+          'hidden lg:flex flex-col border-r border-slate-200/80 bg-white h-[calc(100vh-4rem)] sticky top-16 overflow-y-auto transition-all duration-200 shrink-0',
+          isCollapsed ? 'w-16 p-2.5' : 'w-60 p-3.5'
+        )}
+      >
+        {renderNavContent(isCollapsed)}
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs"
+            onClick={onCloseMobile}
+            aria-hidden="true"
+          />
+          <aside className="relative w-64 max-w-[80vw] bg-white h-full border-r border-slate-200 p-4 flex flex-col shadow-2xl z-10 overflow-y-auto">
+            <div className="flex items-center justify-between pb-3 mb-3 border-b border-slate-100">
+              <span className="text-sm font-bold text-slate-900">Navigation</span>
+              <button
+                type="button"
+                onClick={onCloseMobile}
+                aria-label="Close navigation menu"
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1">{renderNavContent(false)}</div>
+          </aside>
+        </div>
+      )}
+    </>
   );
 }

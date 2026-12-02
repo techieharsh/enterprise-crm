@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession } from '@/lib/auth';
+import { FEATURES } from '@/lib/features';
+import { executeDealWonWorkflows } from '@/lib/workflows';
 
 // GET all deals
 export async function GET(req: NextRequest) {
@@ -88,6 +90,19 @@ export async function POST(req: NextRequest) {
         },
       });
       (deal as any).invoices = [invoice];
+
+      if (FEATURES.workflows) {
+        await executeDealWonWorkflows({
+          dealId: deal.id,
+          dealTitle: deal.title,
+          dealValue: deal.value,
+          dealType: deal.dealType,
+          organizationId: deal.organizationId,
+          organizationName: deal.organization.name,
+          assignedToId: deal.assignedToId,
+          actorUserId: session.id,
+        });
+      }
     }
 
     // Record in Audit Trail
@@ -207,6 +222,19 @@ export async function PATCH(req: NextRequest) {
       });
 
       (updatedDeal as any).invoices = [newInvoice];
+    }
+
+    if (isWon && FEATURES.workflows) {
+      await executeDealWonWorkflows({
+        dealId: updatedDeal.id,
+        dealTitle: updatedDeal.title,
+        dealValue: updatedDeal.value,
+        dealType: updatedDeal.dealType,
+        organizationId: updatedDeal.organizationId,
+        organizationName: updatedDeal.organization.name,
+        assignedToId: updatedDeal.assignedToId,
+        actorUserId: session.id,
+      });
     } else if (value !== undefined && updatedDeal.invoices.length > 0) {
       // If deal value changed, sync active invoice payment totals
       const newSubtotal = updatedDeal.value;

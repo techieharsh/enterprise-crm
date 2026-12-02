@@ -1,12 +1,18 @@
 import React from 'react';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession, isRouteAllowed } from '@/lib/auth';
+import { FEATURES } from '@/lib/features';
 import { PermissionDenied } from '@/components/auth/PermissionDenied';
 import { TimesheetsClient } from '@/components/timesheets/TimesheetsClient';
 
 export const revalidate = 0;
 
 export default async function TimesheetsPage() {
+  if (!FEATURES.timesheets) {
+    redirect('/');
+  }
+
   const session = await getCurrentSession();
 
   if (!isRouteAllowed(session.role, '/timesheets')) {

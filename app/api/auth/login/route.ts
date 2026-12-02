@@ -1,10 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
+import { FEATURES } from '@/lib/features';
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { email, userId, password } = body;
+    const { email, userId, password, isDemoQuickLogin } = body;
 
     let user = null;
     if (userId) {
@@ -26,16 +27,44 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Verify password if provided in credentials login
-    if (password !== undefined && password !== null && password !== '') {
-      const rows = await prisma.$queryRawUnsafe<any[]>(
-        'SELECT password FROM User WHERE id = ? LIMIT 1',
-        user.id
-      );
-      const validPassword = rows[0]?.password || 'demo123';
+    const validPassword = user.password || 'demo123';
+
+    // Always verify password when credentials are submitted
+    if (password !== undefined) {
+      if (typeof password !== 'string' || password.length === 0) {
+        return NextResponse.json(
+          { error: 'Please enter your password to sign in.' },
+          { status: 400 }
+        );
+      }
+
       if (password !== validPassword) {
         return NextResponse.json(
-          { error: 'Invalid password. Please check your password or use default temporary password demo123.' },
+          {
+            error:
+              'Invalid password. Please enter your current password (your old password can no longer be used after a password change).',
+          },
+          { status: 401 }
+        );
+      }
+    } else if (isDemoQuickLogin) {
+      if (!FEATURES.demoQuickLogin) {
+        return NextResponse.json(
+          {
+            error: 'Demo quick login is disabled. Please sign in with your email and password.',
+            requirePassword: true,
+          },
+          { status: 403 }
+        );
+      }
+      if (validPassword !== 'demo123') {
+        // Prevent 1-click demo login from bypassing a user-updated password
+        return NextResponse.json(
+          {
+            error:
+              'Password was updated for this account. Please sign in using your email and new password.',
+            requirePassword: true,
+          },
           { status: 401 }
         );
       }

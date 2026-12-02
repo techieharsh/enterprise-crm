@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession } from '@/lib/auth';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { FEATURES } from '@/lib/features';
 import {
   Briefcase,
   CreditCard,
@@ -99,7 +100,9 @@ export default async function ClientPortalDashboard({
               Welcome, {clientOrg.name}
             </h1>
             <p className="text-slate-300 text-xs mt-1">
-              Real-time access to your active deliverables, billing statements, and technical helpdesk.
+              {FEATURES.tickets
+                ? 'Real-time access to your active deliverables, billing statements, and technical helpdesk.'
+                : 'Real-time access to your active deliverables and billing statements.'}
             </p>
           </div>
           <div className="flex items-center gap-3">
@@ -110,19 +113,21 @@ export default async function ClientPortalDashboard({
               <CreditCard className="w-4 h-4" />
               Pay Invoices
             </Link>
-            <Link
-              href={isClientUser ? '/portal/tickets' : `/portal/tickets?orgId=${clientOrg.id}`}
-              className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-white/10 transition-all flex items-center gap-2"
-            >
-              <LifeBuoy className="w-4 h-4" />
-              New Support Request
-            </Link>
+            {FEATURES.tickets && (
+              <Link
+                href={isClientUser ? '/portal/tickets' : `/portal/tickets?orgId=${clientOrg.id}`}
+                className="bg-white/10 hover:bg-white/20 text-white font-semibold text-xs px-4 py-2.5 rounded-xl border border-white/10 transition-all flex items-center gap-2"
+              >
+                <LifeBuoy className="w-4 h-4" />
+                New Support Request
+              </Link>
+            )}
           </div>
         </div>
       </div>
 
       {/* Metric Tiles */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div className={`grid grid-cols-1 ${FEATURES.tickets ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-4`}>
         <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
           <div className="text-xs text-slate-500 font-medium">Active Deliverables</div>
           <div className="text-2xl font-bold text-slate-900 mt-1">
@@ -141,13 +146,15 @@ export default async function ClientPortalDashboard({
           </div>
         </div>
 
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
-          <div className="text-xs text-slate-500 font-medium">Open Support Inquiries</div>
-          <div className="text-2xl font-bold text-slate-900 mt-1">
-            {clientOrg.tickets.filter((t) => t.status !== 'RESOLVED').length} Tickets
+        {FEATURES.tickets && (
+          <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+            <div className="text-xs text-slate-500 font-medium">Open Support Inquiries</div>
+            <div className="text-2xl font-bold text-slate-900 mt-1">
+              {clientOrg.tickets.filter((t) => t.status !== 'RESOLVED').length} Tickets
+            </div>
+            <div className="text-[11px] text-blue-600 font-semibold mt-1">24/7 Dedicated SLA Active</div>
           </div>
-          <div className="text-[11px] text-blue-600 font-semibold mt-1">24/7 Dedicated SLA Active</div>
-        </div>
+        )}
       </div>
 
       {/* Client Projects Section */}

@@ -24,6 +24,7 @@ import {
   Users
 } from 'lucide-react';
 import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
+import { FEATURES } from '@/lib/features';
 
 export interface TeamMember {
   id: string;
@@ -464,14 +465,14 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                             {member._count.managedProjects} Projects
                           </span>
                         )}
-                        {member._count.assignedTickets > 0 && (
+                        {FEATURES.tickets && member._count.assignedTickets > 0 && (
                           <span className="bg-amber-50 text-amber-700 px-2 py-0.5 rounded font-bold border border-amber-100">
                             {member._count.assignedTickets} Tickets
                           </span>
                         )}
                         {member._count.assignedDeals === 0 &&
                           member._count.managedProjects === 0 &&
-                          member._count.assignedTickets === 0 && (
+                          (!FEATURES.tickets || member._count.assignedTickets === 0) && (
                             <span className="text-slate-400 text-[10px] italic">Ready for assignment</span>
                           )}
                       </div>

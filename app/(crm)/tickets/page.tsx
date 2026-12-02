@@ -1,12 +1,18 @@
 import React from 'react';
+import { redirect } from 'next/navigation';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession, isRouteAllowed } from '@/lib/auth';
+import { FEATURES } from '@/lib/features';
 import { PermissionDenied } from '@/components/auth/PermissionDenied';
 import { TicketsClient } from '@/components/tickets/TicketsClient';
 
 export const revalidate = 0;
 
 export default async function TicketsPage() {
+  if (!FEATURES.tickets) {
+    redirect('/');
+  }
+
   const session = await getCurrentSession();
 
   if (!isRouteAllowed(session.role, '/tickets')) {

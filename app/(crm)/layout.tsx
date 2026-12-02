@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation';
-import { Navbar } from '@/components/layout/Navbar';
-import { Sidebar } from '@/components/layout/Sidebar';
+import { CRMShell } from '@/components/layout/CRMShell';
 import { getCurrentSession } from '@/lib/auth';
 import { getDynamicPermissionsMap } from '@/lib/permissions-server';
 
@@ -20,19 +19,14 @@ export default async function CRMLayout({
   const allowedRoutes = permissionsMap[session.role] || [];
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar
-        currentRole={session.role}
-        currentUserName={session.name}
-        currentUserEmail={session.email}
-        currentUserTitle={session.title || undefined}
-      />
-      <div className="flex flex-1">
-        <Sidebar currentRole={session.role} allowedRoutes={allowedRoutes} />
-        <main className="flex-1 p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-          {children}
-        </main>
-      </div>
-    </div>
+    <CRMShell
+      currentRole={session.role}
+      currentUserName={session.name}
+      currentUserEmail={session.email}
+      currentUserTitle={session.title || undefined}
+      allowedRoutes={allowedRoutes}
+    >
+      {children}
+    </CRMShell>
   );
 }

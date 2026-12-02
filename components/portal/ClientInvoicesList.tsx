@@ -93,16 +93,23 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
       {/* Printable Statement Letterhead (Visible ONLY during print) */}
       <div className="hidden print:block border-b-2 border-slate-900 pb-4 mb-6">
         <div className="flex justify-between items-start">
-          <div>
-            <h1 className="text-xl font-black text-slate-900 tracking-tight">
-              ENTERPRISE CRM TECH PVT LTD
-            </h1>
-            <p className="text-xs text-slate-600 mt-1">
-              Cyber City Technology Park, Level 4, Tower B • Bareilly, UP - 243001, India
-            </p>
-            <p className="text-[11px] text-slate-500 font-mono mt-0.5">
-              GSTIN: 09AAACE1234F1Z8 • Email: billing@enterprisecrm.io • Phone: +91 98765 43210
-            </p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/tishha-logo.jpg"
+              alt="Tishha Consultants LLP"
+              className="w-11 h-11 rounded-full object-cover border border-slate-200 bg-white"
+            />
+            <div>
+              <h1 className="text-xl font-black text-slate-900 tracking-tight">
+                TISHHA CONSULTANTS LLP
+              </h1>
+              <p className="text-xs text-slate-600 mt-0.5">
+                An Excellency In Healthcare &amp; Hospital Consultancy
+              </p>
+              <p className="text-[11px] text-slate-500 font-mono mt-0.5">
+                GSTIN: 09AAACE1234F1Z8 • Bareilly, UP - 243001, India
+              </p>
+            </div>
           </div>
           <div className="text-right">
             <span className="text-[10px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-300 px-2.5 py-1 rounded-md uppercase tracking-wider">
@@ -219,7 +226,7 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
           <div>
             <p className="font-semibold text-slate-700">Thank you for your business!</p>
             <p className="text-[10px] text-slate-400 mt-0.5">
-              This document is an official computer-generated account statement issued by Enterprise CRM Tech Pvt Ltd.
+              This document is an official computer-generated account statement issued by Tishha Consultants LLP.
             </p>
           </div>
           <div className="text-right">

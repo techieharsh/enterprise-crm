@@ -44,7 +44,7 @@ async function handlePasswordUpdate(req: NextRequest) {
       );
     }
 
-    if (confirmPassword && newPassword !== confirmPassword) {
+    if (confirmPassword !== undefined && newPassword !== confirmPassword) {
       return NextResponse.json(
         { error: 'New password and confirmation password do not match.' },
         { status: 400 }
@@ -58,12 +58,10 @@ async function handlePasswordUpdate(req: NextRequest) {
       );
     }
 
-    // Lookup user in SQLite database
-    const rows = await prisma.$queryRawUnsafe<any[]>(
-      'SELECT id, email, name, role, password FROM User WHERE id = ? LIMIT 1',
-      session.id
-    );
-    const user = rows[0];
+    const user = await prisma.user.findUnique({
+      where: { id: session.id },
+      select: { id: true, email: true, name: true, role: true, password: true },
+    });
 
     if (!user) {
       return NextResponse.json(
@@ -75,17 +73,16 @@ async function handlePasswordUpdate(req: NextRequest) {
     const currentSavedPassword = user.password || 'demo123';
     if (currentPassword !== currentSavedPassword) {
       return NextResponse.json(
-        { error: 'Current password entered is incorrect. (Default temporary password is demo123).' },
+        { error: 'Current password entered is incorrect.' },
         { status: 400 }
       );
     }
 
     // Update password in database
-    await prisma.$executeRawUnsafe(
-      'UPDATE User SET password = ? WHERE id = ?',
-      newPassword,
-      user.id
-    );
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { password: newPassword },
+    });
 
     // Record audit trail log
     await prisma.auditLog.create({
@@ -100,10 +97,14 @@ async function handlePasswordUpdate(req: NextRequest) {
       console.warn('Audit log write warning:', err);
     });
 
-    return NextResponse.json({
+    // Automatically log out by clearing the auth_session cookie
+    const response = NextResponse.json({
       success: true,
-      message: 'Password updated successfully! You can now use your new password on future logins.',
+      loggedOut: true,
+      message: 'Password updated! Signing you out so you can log in with your new password.',
     });
+    response.cookies.delete('auth_session');
+    return response;
   } catch (error: any) {
     console.error('Password update error:', error);
     return NextResponse.json(

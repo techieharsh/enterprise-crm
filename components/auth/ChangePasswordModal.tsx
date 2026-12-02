@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
+import { FEATURES } from '@/lib/features';
 import { 
   Lock, 
   KeyRound, 
@@ -103,15 +104,19 @@ export function ChangePasswordModal({
         throw new Error(data.error || 'Failed to update password');
       }
 
-      setSuccess(data.message || 'Password updated successfully!');
+      setSuccess(
+        data.message || 'Password updated! Signing you out so you can log in with your new password.'
+      );
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      
-      // Auto-dismiss modal after 2 seconds
+
+      // Ensure session is cleared and redirect to login page automatically
+      await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
       setTimeout(() => {
-        handleClose();
-      }, 2000);
+        onClose();
+        window.location.href = '/login?passwordChanged=1';
+      }, 900);
     } catch (err: any) {
       setError(err.message || 'An error occurred while updating your password.');
     } finally {
@@ -184,7 +189,9 @@ export function ChangePasswordModal({
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Current Password
               </label>
-              <span className="text-[10px] text-slate-400">Default: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-mono">demo123</code></span>
+              {FEATURES.demoQuickLogin && (
+                <span className="text-[10px] text-slate-400">Default: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-mono">demo123</code></span>
+              )}
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />

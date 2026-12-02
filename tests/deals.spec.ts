@@ -3,7 +3,8 @@ import { test, expect, TEST_USERS, loginAs } from './fixtures';
 test.describe('Deals & Sales Pipeline Automation', () => {
   test.beforeEach(async ({ page }) => {
     await loginAs(page, TEST_USERS.superAdmin.email);
-    await page.goto('/deals', { waitUntil: 'domcontentloaded' });
+    await page.goto('/deals');
+    await page.waitForLoadState('networkidle');
   });
 
   test('should render Kanban columns and pipeline metrics ribbon', async ({ page }) => {
@@ -39,7 +40,7 @@ test.describe('Deals & Sales Pipeline Automation', () => {
     await page.getByRole('button', { name: 'Create Deal' }).click();
 
     // Verify toast or deal appears in kanban
-    await expect(page.getByText(/Created deal/i).or(page.getByText(uniqueTitle))).toBeVisible();
+    await expect(page.getByText(uniqueTitle).first()).toBeVisible();
   });
 
   test('should change deal stage and show real-time update notification', async ({ page }) => {

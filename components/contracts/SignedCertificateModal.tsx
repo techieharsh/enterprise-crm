@@ -70,7 +70,7 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
           {/* Certificate Header */}
           <div className="text-center space-y-1 relative">
             <div className="text-[10px] font-mono uppercase tracking-widest text-slate-400">
-              Enterprise Digital Verification Network
+              Tishha Consultants LLP • Digital Verification Network
             </div>
             <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900">
               {isNoc
