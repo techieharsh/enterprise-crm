@@ -1,0 +1,500 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 9: USERS, TEAMS & ROLE-BASED ACCESS CONTROL (RBAC)
+// -----------------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  name          String
+  password      String?   @default("demo123")
+  avatarUrl     String?   @db.Text
+  role          String    @default("SALES_REP") // SUPER_ADMIN, SALES_MANAGER, SALES_REP, PROJECT_MANAGER, SUPPORT_AGENT, FINANCE_ADMIN, CLIENT_USER
+  department    String?   // Sales, Delivery, Support, Finance, Executive
+  title         String?
+  phone         String?
+  status        String    @default("ACTIVE") // ACTIVE, INACTIVE, SUSPENDED
+  teamId        String?
+  team          Team?     @relation("TeamMembers", fields: [teamId], references: [id])
+  ledTeams      Team[]    @relation("TeamLeader")
+  
+  // Relations to other modules
+  managedAccounts Organization[] @relation("AccountManager")
+  assignedLeads   Lead[]         @relation("LeadAssignee")
+  assignedDeals   Deal[]         @relation("DealAssignee")
+  managedProjects Project[]      @relation("ProjectManager")
+  assignedTasks   Task[]         @relation("TaskAssignee")
+  timeEntries     TimeEntry[]
+  assignedTickets Ticket[]       @relation("TicketAssignee")
+  ticketMessages  TicketMessage[]
+  activities      Activity[]     @relation("ActivityCreator")
+  campaigns       Campaign[]     @relation("CampaignCreator")
+  auditLogs       AuditLog[]
+  clientAccess    ClientPortalAccess?
+
+  lastLoginAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  leaderId    String?
+  leader      User?    @relation("TeamLeader", fields: [leaderId], references: [id])
+  members     User[]   @relation("TeamMembers")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ClientPortalAccess {
+  id             String       @id @default(cuid())
+  userId         String       @unique
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  canViewInvoices Boolean     @default(true)
+  canPayInvoices  Boolean     @default(true)
+  canViewProjects Boolean     @default(true)
+  canOpenTickets  Boolean     @default(true)
+  canSignDocs     Boolean     @default(true)
+  isPrimaryContact Boolean    @default(false)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 2: ACCOUNT & CONTACT DIRECTORY (360° CLIENT PROFILE)
+// -----------------------------------------------------------------------------
+
+model Organization {
+  id               String   @id @default(cuid())
+  name             String
+  domain           String?
+  industry         String?  // Technology, SaaS, Healthcare, Finance, Retail, Services
+  size             String?  // 1-10, 11-50, 51-200, 201-1000, 1000+
+  tier             String   @default("TIER_2_MIDMARKET") // TIER_1_ENTERPRISE, TIER_2_MIDMARKET, TIER_3_STARTUP
+  status           String   @default("ACTIVE") // ACTIVE, PROSPECT, CHURNED, ON_HOLD
+  annualRevenue    Float?
+  website          String?  @db.Text
+  phone            String?
+  address          String?  @db.Text
+  city             String?
+  country          String?
+  accountManagerId String?
+  accountManager   User?    @relation("AccountManager", fields: [accountManagerId], references: [id])
+
+  contacts         Contact[]
+  deals            Deal[]
+  projects         Project[]
+  invoices         Invoice[]
+  tickets          Ticket[]
+  activities       Activity[]
+  contracts        Contract[]
+  portalUsers      ClientPortalAccess[]
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Contact {
+  id             String       @id @default(cuid())
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  firstName      String
+  lastName       String
+  email          String
+  phone          String?
+  jobTitle       String?
+  isPrimary      Boolean      @default(false)
+  linkedinUrl    String?      @db.Text
+  status         String       @default("ACTIVE")
+
+  deals          Deal[]
+  tickets        Ticket[]
+  activities     Activity[]
+
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 1: LEADS & SALES PIPELINE (KANBAN)
+// -----------------------------------------------------------------------------
+
+model Lead {
+  id             String    @id @default(cuid())
+  title          String
+  company        String
+  contactName    String
+  email          String
+  phone          String?
+  source         String    @default("WEBSITE") // WEBSITE, REFERRAL, INBOUND, OUTBOUND, CAMPAIGN
+  status         String    @default("NEW") // NEW, CONTACTED, QUALIFIED, UNQUALIFIED
+  score          Int       @default(50) // 1 to 100
+  estimatedValue Float     @default(0)
+  assignedToId   String?
+  assignedTo     User?     @relation("LeadAssignee", fields: [assignedToId], references: [id])
+  notes          String?   @db.Text
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+}
+
+model PipelineStage {
+  id           String   @id @default(cuid())
+  name         String
+  order        Int      @default(0)
+  probability  Int      @default(10) // 0 to 100 %
+  color        String   @default("#3b82f6")
+  pipelineType String   @default("STANDARD_SALES") // STANDARD_SALES, EXPANSION, RENEWALS
+  deals        Deal[]
+}
+
+model Deal {
+  id                String         @id @default(cuid())
+  title             String
+  organizationId    String
+  organization      Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId         String?
+  contact           Contact?       @relation(fields: [contactId], references: [id])
+  stageId           String
+  stage             PipelineStage  @relation(fields: [stageId], references: [id])
+  value             Float          @default(0)
+  currency          String         @default("INR")
+  expectedCloseDate DateTime?
+  closedAt          DateTime?
+  status            String         @default("OPEN") // OPEN, WON, LOST
+  dealType          String         @default("HYBRID_RETAINER") // SAAS_SUBSCRIPTION, SERVICE_PROJECT, HYBRID_RETAINER
+  lostReason        String?        @db.Text
+  assignedToId      String?
+  assignedTo        User?          @relation("DealAssignee", fields: [assignedToId], references: [id])
+
+  projects          Project[]
+  invoices          Invoice[]
+  contracts         Contract[]
+  activities        Activity[]
+
+  createdAt         DateTime       @default(now())
+  updatedAt         DateTime       @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 3: OMNICHANNEL COMMUNICATION & ACTIVITY TIMELINE
+// -----------------------------------------------------------------------------
+
+model Activity {
+  id              String        @id @default(cuid())
+  type            String        // EMAIL, CALL, MEETING, NOTE, WHATSAPP, TASK
+  subject         String
+  description     String?       @db.Text
+  scheduledAt     DateTime?
+  completedAt     DateTime?
+  durationMinutes Int?
+  outcome         String?       @db.Text
+  
+  createdById     String
+  creator         User          @relation("ActivityCreator", fields: [createdById], references: [id])
+  
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId       String?
+  contact         Contact?      @relation(fields: [contactId], references: [id])
+  dealId          String?
+  deal            Deal?         @relation(fields: [dealId], references: [id])
+  projectId       String?
+  project         Project?      @relation(fields: [projectId], references: [id])
+  ticketId        String?
+  ticket          Ticket?       @relation(fields: [ticketId], references: [id])
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 6: HYBRID PROJECT & SERVICE DELIVERY (AGENCY + SAAS ONBOARDING)
+// -----------------------------------------------------------------------------
+
+model Project {
+  id              String        @id @default(cuid())
+  name            String
+  code            String        @unique
+  organizationId  String
+  organization    Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  dealId          String?
+  deal            Deal?         @relation(fields: [dealId], references: [id])
+  managerId       String?
+  manager         User?         @relation("ProjectManager", fields: [managerId], references: [id])
+  status          String        @default("IN_PROGRESS") // PLANNING, IN_PROGRESS, ON_HOLD, COMPLETED
+  priority        String        @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  budget          Float         @default(0)
+  billableType    String        @default("MONTHLY_RETAINER") // FIXED_PRICE, TIME_AND_MATERIALS, MONTHLY_RETAINER, SAAS_ONBOARDING
+  startDate       DateTime?
+  targetEndDate   DateTime?
+
+  milestones      Milestone[]
+  tasks           Task[]
+  activities      Activity[]
+  invoices        Invoice[]
+
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Milestone {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  title       String
+  dueDate     DateTime?
+  completedAt DateTime?
+  status      String    @default("PENDING") // PENDING, IN_PROGRESS, COMPLETED
+  order       Int       @default(0)
+  amount      Float     @default(0)
+  tasks       Task[]
+}
+
+model Task {
+  id             String       @id @default(cuid())
+  projectId      String
+  project        Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestoneId    String?
+  milestone      Milestone?   @relation(fields: [milestoneId], references: [id])
+  title          String
+  description    String?      @db.Text
+  assignedToId   String?
+  assignedTo     User?        @relation("TaskAssignee", fields: [assignedToId], references: [id])
+  status         String       @default("TODO") // TODO, IN_PROGRESS, IN_REVIEW, DONE
+  priority       String       @default("MEDIUM")
+  estimatedHours Float        @default(0)
+  actualHours    Float        @default(0)
+  dueDate        DateTime?
+  timeEntries    TimeEntry[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+model TimeEntry {
+  id          String   @id @default(cuid())
+  taskId      String
+  task        Task     @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id])
+  hours       Float
+  date        DateTime @default(now())
+  billable    Boolean  @default(true)
+  hourlyRate  Float    @default(100)
+  description String?  @db.Text
+  status      String   @default("APPROVED") // PENDING, APPROVED, BILLED
+  createdAt   DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 5: HELPDESK & SUPPORT TICKETING
+// -----------------------------------------------------------------------------
+
+model Ticket {
+  id               String          @id @default(cuid())
+  ticketNumber     String          @unique
+  organizationId   String
+  organization     Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  contactId        String?
+  contact          Contact?        @relation(fields: [contactId], references: [id])
+  assignedToId     String?
+  assignedTo       User?           @relation("TicketAssignee", fields: [assignedToId], references: [id])
+  subject          String
+  description      String          @db.Text
+  priority         String          @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
+  status           String          @default("OPEN") // OPEN, IN_PROGRESS, WAITING_CLIENT, RESOLVED, CLOSED
+  category         String          @default("TECHNICAL") // TECHNICAL, BILLING, FEATURE_REQUEST, GENERAL
+  slaTargetMinutes Int             @default(240) // 4 hours standard
+  slaBreached      Boolean         @default(false)
+  csatScore        Int?            // 1 to 5
+  resolvedAt       DateTime?
+
+  messages         TicketMessage[]
+  activities       Activity[]
+
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+}
+
+model TicketMessage {
+  id          String   @id @default(cuid())
+  ticketId    String
+  ticket      Ticket   @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderId    String?
+  sender      User?    @relation(fields: [senderId], references: [id])
+  senderType  String   @default("INTERNAL_STAFF") // INTERNAL_STAFF, CLIENT
+  senderName  String?
+  message     String   @db.Text
+  isPrivate   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 7: BILLING, INVOICING & RECURRING SUBSCRIPTIONS
+// -----------------------------------------------------------------------------
+
+model Invoice {
+  id                 String        @id @default(cuid())
+  invoiceNumber      String        @unique
+  organizationId     String
+  organization       Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  projectId          String?
+  project            Project?      @relation(fields: [projectId], references: [id])
+  dealId             String?
+  deal               Deal?         @relation(fields: [dealId], references: [id])
+  status             String        @default("SENT") // DRAFT, SENT, PAID, OVERDUE, CANCELLED
+  issueDate          DateTime      @default(now())
+  dueDate            DateTime
+  paidAt             DateTime?
+  subtotal           Float         @default(0)
+  taxAmount          Float         @default(0)
+  totalAmount        Float         @default(0)
+  currency           String        @default("INR")
+  recurringFrequency String        @default("MONTHLY") // NONE, MONTHLY, QUARTERLY, ANNUAL
+  notes              String?       @db.Text
+  terms              String?       @db.Text
+
+  items              InvoiceItem[]
+  payments           Payment[]
+
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+}
+
+model InvoiceItem {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String   @db.Text
+  quantity    Float    @default(1)
+  unitPrice   Float    @default(0)
+  amount      Float    @default(0)
+  itemType    String   @default("SERVICE") // SERVICE, SAAS_SEATS, RETAINER, EXPENSE
+}
+
+model Payment {
+  id             String   @id @default(cuid())
+  invoiceId      String
+  invoice        Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  amount         Float
+  paymentMethod  String   @default("STRIPE") // STRIPE, BANK_TRANSFER, CREDIT_CARD
+  transactionRef String?
+  status         String   @default("COMPLETED") // COMPLETED, PENDING, FAILED
+  paymentDate    DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 10: CONTRACTS & DIGITAL SIGNATURES
+// -----------------------------------------------------------------------------
+
+model Contract {
+  id             String       @id @default(cuid())
+  title          String
+  contractNumber String       @unique
+  organizationId String
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  dealId         String?
+  deal           Deal?        @relation(fields: [dealId], references: [id])
+  status         String       @default("SENT") // DRAFT, SENT, SIGNED, EXPIRED, DECLINED
+  contractType   String       @default("MSA") // MSA, SOW, NDA, SAAS_SUBSCRIPTION
+  value          Float        @default(0)
+  effectiveDate  DateTime?
+  expiryDate     DateTime?
+  content        String?      @db.LongText
+  signedAt       DateTime?
+  signedByName   String?
+  signerEmail    String?
+  signatureDataUrl String?    @db.LongText
+  certificateHash String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 8: MARKETING CAMPAIGNS & DRIP SEQUENCES
+// -----------------------------------------------------------------------------
+
+model Campaign {
+  id            String     @id @default(cuid())
+  name          String
+  type          String     @default("EMAIL_SEQUENCE") // EMAIL_SEQUENCE, NEWSLETTER, PRODUCT_UPDATE
+  status        String     @default("ACTIVE") // DRAFT, ACTIVE, PAUSED, COMPLETED
+  targetSegment String     @default("ALL_CLIENTS")
+  audienceCount Int        @default(0)
+  sentCount     Int        @default(0)
+  openCount     Int        @default(0)
+  clickCount    Int        @default(0)
+  createdById   String
+  creator       User       @relation("CampaignCreator", fields: [createdById], references: [id])
+  dripSteps     DripStep[]
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+}
+
+model DripStep {
+  id           String   @id @default(cuid())
+  campaignId   String
+  campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  stepNumber   Int
+  delayDays    Int      @default(0)
+  subject      String   @db.Text
+  bodyTemplate String   @db.LongText
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 11: WORKFLOW AUTOMATION ENGINE
+// -----------------------------------------------------------------------------
+
+model WorkflowRule {
+  id            String   @id @default(cuid())
+  name          String
+  triggerEvent  String   // DEAL_WON, INVOICE_OVERDUE, TICKET_CREATED, LEAD_INGESTED
+  conditionJson String?  @db.Text // JSON stringified filters
+  actionType    String   // SEND_EMAIL, CREATE_PROJECT, ASSIGN_REP, NOTIFY_SLACK
+  actionPayload String?  @db.Text // JSON stringified configuration
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// -----------------------------------------------------------------------------
+// MODULE 12: CUSTOM FIELDS EXTENSIBILITY
+// -----------------------------------------------------------------------------
+
+model CustomField {
+  id         String   @id @default(cuid())
+  entityType String   // ORGANIZATION, CONTACT, DEAL, TICKET, PROJECT
+  name       String
+  key        String   @unique
+  fieldType  String   @default("TEXT") // TEXT, NUMBER, BOOLEAN, DROPDOWN, DATE
+  options    String?  @db.Text // Comma-separated or JSON string for dropdown options
+  isRequired Boolean  @default(false)
+  createdAt  DateTime @default(now())
+}
+
+// -----------------------------------------------------------------------------
+// AUDIT LOG & COMPLIANCE (RBAC AUDIT)
+// -----------------------------------------------------------------------------
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  userId         String?
+  user           User?    @relation(fields: [userId], references: [id])
+  entityType     String   // DEAL, INVOICE, TICKET, PROJECT, USER, CLIENT_PORTAL
+  entityId       String
+  action         String   // CREATE, UPDATE, DELETE, LOGIN, STATUS_CHANGE
+  details        String?  @db.Text
+  ipAddress      String?
+  createdAt      DateTime @default(now())
+}
