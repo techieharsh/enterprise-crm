@@ -27,6 +27,7 @@ import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
 import { FEATURES } from '@/lib/features';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
+import { Modal } from '@/components/ui/Modal';
 
 export interface TeamMember {
   id: string;
@@ -587,9 +588,12 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
       </div>
 
       {/* ONBOARD NEW EMPLOYEE MODAL */}
-      {showAddModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+      <Modal
+        isOpen={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        ariaLabel="Onboard New Employee"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
             {/* Modal Header */}
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
@@ -602,6 +606,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowAddModal(false)}
                 className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
               >
@@ -611,7 +616,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
 
             {/* Modal Form */}
             <form onSubmit={handleAddEmployee} className="space-y-3.5 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Employee Full Name <span className="text-red-500">*</span>
@@ -641,7 +646,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Department</label>
                   <select
@@ -673,7 +678,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Job Title / Designation</label>
                   <input
@@ -733,9 +738,7 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

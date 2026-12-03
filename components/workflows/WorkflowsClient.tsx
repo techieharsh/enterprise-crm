@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FEATURES } from '@/lib/features';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
+import { Modal } from '@/components/ui/Modal';
 import {
   Zap,
   Plus,
@@ -410,9 +411,12 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
       </div>
 
       {/* Create / Edit Rule Modal */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ariaLabel={editingRule ? 'Edit Automation Rule' : 'Create Automation Rule'}
+        panelClassName="max-w-md p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
@@ -504,9 +508,7 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

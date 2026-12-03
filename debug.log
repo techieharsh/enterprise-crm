@@ -464,3 +464,20 @@
 [1202/180325.640:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
 [1202/180335.650:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
 [1202/180355.661:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/113127.057:ERROR:ui\gl\angle_platform_impl.cc:34] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1203/113127.147:WARNING:ui\gl\angle_platform_impl.cc:39] vulkan_icd.cpp:391 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1203/113128.303:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/113133.308:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114304.740:ERROR:ui\gl\angle_platform_impl.cc:34] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1203/114304.757:WARNING:ui\gl\angle_platform_impl.cc:39] vulkan_icd.cpp:391 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1203/114305.987:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114310.992:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114321.009:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114341.025:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114457.925:ERROR:ui\gl\angle_platform_impl.cc:34] vulkan_icd.cpp:157 (angle::vk::ScopedVkLoaderEnvironment::ScopedVkLoaderEnvironment): Error setting CWD for Vulkan layers init.
+[1203/114457.925:WARNING:ui\gl\angle_platform_impl.cc:39] vulkan_icd.cpp:391 (angle::vk::ChoosePhysicalDevice): Preferred device ICD not found. Using default physicalDevice instead.
+[1203/114459.131:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114504.139:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114514.144:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114534.159:WARNING:net\dns\dns_config_service_win.cc:607] Failed to read DnsConfig.
+[1203/114737.811:ERROR:gpu\command_buffer\service\shared_image\shared_image_manager.cc:401] SharedImageManager::ProduceMemory: Trying to Produce a Memory representation from a non-existent mailbox.

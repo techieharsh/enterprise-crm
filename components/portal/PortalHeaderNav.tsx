@@ -145,7 +145,7 @@ export function PortalHeaderNav({
               </button>
 
               {dropdownOpen && (
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white text-slate-800 border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100">
+                <div className="absolute right-0 top-full mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white text-slate-800 border border-slate-200 rounded-xl shadow-2xl z-50 overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100">
                   <div className="p-2 border-b border-slate-100 bg-slate-50">
                     <div className="relative">
                       <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2" />

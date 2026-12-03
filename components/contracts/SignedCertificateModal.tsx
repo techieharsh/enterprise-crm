@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { Modal } from '@/components/ui/Modal';
 import { ShieldCheck, CheckCircle2, Download, Printer, X, Building2, Calendar, FileText } from 'lucide-react';
 
 interface SignedDocument {
@@ -35,10 +36,14 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
   };
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 animate-in zoom-in-95 duration-150 my-8">
-        {/* Modal Top Bar */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      ariaLabel={`Signed certificate ${document.contractNumber}`}
+      panelClassName="max-w-2xl p-4 sm:p-8 space-y-6 print:border-none print:shadow-none print:max-w-none print:rounded-none"
+    >
+      {/* Modal Top Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 print:hidden">
           <div className="flex items-center gap-2">
             <span className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
               isNoc ? 'bg-purple-100 text-purple-700' : isProposal ? 'bg-blue-100 text-blue-700' : 'bg-emerald-100 text-emerald-700'
@@ -85,7 +90,7 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
           </div>
 
           {/* Parties Grid */}
-          <div className="grid grid-cols-2 gap-4 text-xs pt-4 border-t border-slate-200/80">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs pt-4 border-t border-slate-200/80">
             <div>
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                 Issued To / Client Organization
@@ -97,11 +102,11 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
               <div className="text-slate-500 text-[11px] mt-0.5">Authorized Enterprise Partner</div>
             </div>
 
-            <div className="text-right">
+            <div className="sm:text-right">
               <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
                 Execution Details
               </span>
-              <div className="font-bold text-slate-900 text-sm flex items-center justify-end gap-1.5">
+              <div className="font-bold text-slate-900 text-sm flex items-center sm:justify-end gap-1.5">
                 <Calendar className="w-3.5 h-3.5 text-emerald-600" />
                 {formatDate(document.signedAt || document.effectiveDate)}
               </div>
@@ -158,7 +163,7 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
         </div>
 
         {/* Modal Close Button */}
-        <div className="flex justify-end">
+        <div className="flex justify-end print:hidden">
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-md cursor-pointer"
@@ -166,7 +171,6 @@ export function SignedCertificateModal({ document, onClose }: SignedCertificateM
             Close Certificate
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
 import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
+import { Modal } from '@/components/ui/Modal';
 import { LEAD_SOURCES, LEAD_SOURCE_LABELS, LEAD_STATUSES, LeadSource } from '@/lib/leads';
 import {
   Target,
@@ -662,10 +663,13 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
       </div>
 
       {/* Create Lead Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-modal-backdrop">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-modal-content">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        ariaLabel="Add New Lead"
+        panelClassName="max-w-lg overflow-hidden"
+      >
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Target className="w-5 h-5 text-blue-600" />
                 <h2 className="text-base font-bold text-slate-900">Add New Lead</h2>
@@ -673,13 +677,13 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               <button
                 type="button"
                 onClick={() => setShowCreateModal(false)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleCreateLead} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleCreateLead} className="p-5 sm:p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
@@ -812,15 +816,18 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* Edit Lead Modal */}
-      {editingLead && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-modal-backdrop">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden animate-modal-content">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <Modal
+        isOpen={Boolean(editingLead)}
+        onClose={() => setEditingLead(null)}
+        ariaLabel="Edit Lead"
+        panelClassName="max-w-lg overflow-hidden"
+      >
+        {editingLead && (
+          <>
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Edit3 className="w-5 h-5 text-blue-600" />
                 <h2 className="text-base font-bold text-slate-900">Edit Lead</h2>
@@ -828,13 +835,13 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               <button
                 type="button"
                 onClick={() => setEditingLead(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="p-6 space-y-4 max-h-[80vh] overflow-y-auto">
+            <form onSubmit={handleSaveEdit} className="p-5 sm:p-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
@@ -979,15 +986,20 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
       {/* Convert to Deal Modal */}
-      {convertingLead && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 animate-modal-backdrop">
-          <div className="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-md overflow-hidden">
-            <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+      <Modal
+        isOpen={Boolean(convertingLead)}
+        onClose={() => setConvertingLead(null)}
+        ariaLabel="Convert Lead to Deal"
+        panelClassName="max-w-md overflow-hidden"
+      >
+        {convertingLead && (
+          <>
+            <div className="px-5 sm:px-6 py-4 border-b border-slate-100 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <ArrowRightCircle className="w-5 h-5 text-emerald-600" />
                 <h2 className="text-base font-bold text-slate-900">Convert Lead to Deal</h2>
@@ -995,13 +1007,13 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               <button
                 type="button"
                 onClick={() => setConvertingLead(null)}
-                className="text-slate-400 hover:text-slate-600 cursor-pointer"
+                className="text-slate-400 hover:text-slate-600 p-1 rounded-lg cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleConvertLead} className="p-6 space-y-4">
+            <form onSubmit={handleConvertLead} className="p-5 sm:p-6 space-y-4">
               <p className="text-xs text-slate-500">
                 This creates or links a Client Organization &amp; Contact and opens a new Deal in the{' '}
                 <span className="font-semibold text-slate-700">Lead Qualified</span> pipeline stage.
@@ -1033,7 +1045,7 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
                     Deal Value (INR)
@@ -1081,9 +1093,9 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

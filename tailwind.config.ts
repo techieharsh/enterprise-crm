@@ -58,7 +58,7 @@ const config: Config = {
         'fade-in': 'fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-up': 'slideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'slide-down': 'slideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'page-enter': 'pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'page-enter': 'pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1)',
         'card-enter': 'cardEnter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'modal-backdrop': 'fadeIn 0.2s ease-out forwards',
         'modal-content': 'modalContent 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
@@ -84,7 +84,7 @@ const config: Config = {
         },
         pageEnter: {
           '0%': { opacity: '0', transform: 'translateY(8px)' },
-          '100%': { opacity: '1', transform: 'translateY(0)' },
+          '100%': { opacity: '1', transform: 'none' },
         },
         cardEnter: {
           '0%': { opacity: '0', transform: 'translateY(12px) scale(0.985)' },

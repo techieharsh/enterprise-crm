@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/utils';
 import { formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
+import { Modal } from '@/components/ui/Modal';
 import { 
   PhoneCall, 
   Plus, 
@@ -215,21 +216,24 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
       </div>
 
       {/* LOG ACTIVITY MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ariaLabel="Log Communication Touchpoint"
+        panelClassName="max-w-md p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-indigo-600" />
                 Log Communication Touchpoint
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700">
+              <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Channel Type</label>
                   <select
@@ -313,16 +317,14 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Save Activity Log
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

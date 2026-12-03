@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
 import { formatExportCurrency, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
+import { Modal } from '@/components/ui/Modal';
 import { 
   Building2, 
   Search, 
@@ -780,15 +781,19 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
       </div>
 
       {/* CREATE ACCOUNT MODAL */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        ariaLabel="Add New Client Organization"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-blue-600" />
                 Add New Client Organization
               </h2>
               <button
+                type="button"
                 onClick={() => setShowCreateModal(false)}
                 className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
               >
@@ -809,7 +814,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Industry</label>
                   <select
@@ -839,7 +844,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Annual Revenue (₹)</label>
                   <input
@@ -862,7 +867,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
 
               <div className="pt-2 border-t border-slate-100">
                 <span className="font-bold text-slate-600 block mb-2">Primary Contact Details</span>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="text"
                     placeholder="Contact Full Name"
@@ -898,29 +903,33 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* EDIT / VIEW DETAILS MODAL */}
-      {editingAccount && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+      <Modal
+        isOpen={Boolean(editingAccount)}
+        onClose={() => setEditingAccount(null)}
+        ariaLabel="Edit Client Organization"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
+        {editingAccount && (
+          <>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0">
                   {editingAccount.name.charAt(0)}
                 </div>
-                <div>
-                  <h2 className="text-base font-extrabold text-slate-900">
+                <div className="min-w-0">
+                  <h2 className="text-base font-extrabold text-slate-900 truncate">
                     Edit Client Organization
                   </h2>
-                  <p className="text-[10px] text-slate-400 font-mono">ID: {editingAccount.id}</p>
+                  <p className="text-[10px] text-slate-400 font-mono truncate">ID: {editingAccount.id}</p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setEditingAccount(null)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -938,7 +947,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Industry</label>
                   <select
@@ -968,7 +977,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Annual Revenue (₹)</label>
                   <input
@@ -1001,7 +1010,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                   </div>
                   <div className="bg-white p-2 rounded-lg border border-slate-200/60">
                     <div className="text-slate-400 text-[10px]">Invoiced</div>
-                    <div className="font-bold text-emerald-600">
+                    <div className="font-bold text-emerald-600 truncate">
                       {formatCurrency(editingAccount.invoices.reduce((s, i) => s + i.totalAmount, 0))}
                     </div>
                   </div>
@@ -1014,7 +1023,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 flex flex-col-reverse sm:flex-row sm:items-center justify-between gap-3">
                 <Link
                   href={`/portal?orgId=${editingAccount.id}`}
                   className="text-xs font-bold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
@@ -1023,7 +1032,7 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                   <span>Open Client Portal</span>
                 </Link>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setEditingAccount(null)}
@@ -1042,9 +1051,9 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </div>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

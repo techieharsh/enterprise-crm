@@ -4,6 +4,7 @@ import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
+import { Modal } from '@/components/ui/Modal';
 import {
   MailCheck,
   Plus,
@@ -607,9 +608,12 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
       )}
 
       {/* Create Campaign Modal */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        ariaLabel="Create Marketing Campaign"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
@@ -642,7 +646,7 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
                 />
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Type</label>
                   <select
@@ -687,13 +691,13 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
                 <div className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
                   First Email Step (Optional)
                 </div>
-                <div className="grid grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   <input
                     type="text"
                     placeholder="Email subject line"
                     value={firstStepSubject}
                     onChange={(e) => setFirstStepSubject(e.target.value)}
-                    className="col-span-2 px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white"
+                    className="sm:col-span-2 px-3 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white"
                   />
                   <input
                     type="number"
@@ -730,9 +734,7 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

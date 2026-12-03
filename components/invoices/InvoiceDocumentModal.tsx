@@ -2,6 +2,7 @@
 
 import React from 'react';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { Modal } from '@/components/ui/Modal';
 import {
   Printer,
   Download,
@@ -94,11 +95,14 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
   const payment = invoice.payments && invoice.payments.length > 0 ? invoice.payments[0] : null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto print:p-0 print:bg-white print:static animate-modal-backdrop">
-      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 my-8 print:my-0 print:border-none print:shadow-none print:max-w-none print:w-full print:p-8 animate-modal-content">
-        
-        {/* Top Control Bar - Hidden during printing */}
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100 print:hidden">
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      ariaLabel={`Invoice ${invoice.invoiceNumber}`}
+      panelClassName="max-w-3xl p-4 sm:p-8 space-y-6 print:border-none print:shadow-none print:max-w-none print:w-full print:p-8 print:rounded-none"
+    >
+      {/* Top Control Bar - Hidden during printing */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100 print:hidden">
           <div className="flex items-center gap-2">
             <span
               className={`text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1.5 ${
@@ -233,7 +237,8 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
 
           {/* Itemized Deliverables Table */}
           <div className="border border-slate-200 rounded-xl overflow-hidden shadow-xs">
-            <table className="w-full text-left text-xs border-collapse">
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[540px] text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-100/90 text-slate-700 font-bold border-b border-slate-200 uppercase text-[10px] tracking-wider">
                   <th className="py-2.5 px-4">#</th>
@@ -264,6 +269,7 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
                 ))}
               </tbody>
             </table>
+            </div>
           </div>
 
           {/* Totals Calculation */}
@@ -353,7 +359,6 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
             Close Invoice
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

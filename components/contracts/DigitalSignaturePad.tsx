@@ -89,7 +89,7 @@ export function DigitalSignaturePad({
   return (
     <div className="space-y-3">
       {/* Signature Method Toggle */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <span className="text-xs font-bold text-slate-700">Digital Execution Signature</span>
         <div className="flex items-center gap-1 bg-slate-100 p-0.5 rounded-lg text-[11px] font-semibold">
           <button

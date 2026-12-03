@@ -7,6 +7,7 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
+import { Modal } from '@/components/ui/Modal';
 import { 
   KanbanSquare, 
   Plus, 
@@ -578,15 +579,19 @@ export function DealsKanbanClient({
       </div>
 
       {/* CREATE DEAL MODAL */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        ariaLabel="Create New Opportunity Deal"
+        panelClassName="max-w-md p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-extrabold text-slate-900 flex items-center gap-2">
                 <Plus className="w-5 h-5 text-blue-600" />
                 Create New Opportunity Deal
               </h2>
               <button
+                type="button"
                 onClick={() => setShowCreateModal(false)}
                 className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
               >
@@ -616,7 +621,7 @@ export function DealsKanbanClient({
                 required
               />
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Pipeline Stage</label>
                   <select
@@ -675,31 +680,35 @@ export function DealsKanbanClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* EDIT DEAL & PAYMENT DETAILS MODAL */}
-      {editingDeal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-slide-up">
+      <Modal
+        isOpen={Boolean(editingDeal)}
+        onClose={() => setEditingDeal(null)}
+        ariaLabel="Deal & Payment Governance"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
+        {editingDeal && (
+          <>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2.5">
-                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0">
                   <KanbanSquare className="w-5 h-5" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-extrabold text-slate-900">
                     Deal & Payment Governance
                   </h2>
-                  <p className="text-[10px] text-slate-400 font-mono">
+                  <p className="text-[10px] text-slate-400 font-mono truncate">
                     Client: {editingDeal.organization.name}
                   </p>
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setEditingDeal(null)}
-                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer"
+                className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer shrink-0"
               >
                 <X className="w-5 h-5" />
               </button>
@@ -717,7 +726,7 @@ export function DealsKanbanClient({
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Contract / Payment Amount (₹)
@@ -750,7 +759,7 @@ export function DealsKanbanClient({
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Commercial Deal Type</label>
                   <select
@@ -849,9 +858,9 @@ export function DealsKanbanClient({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
     </div>
   );
 }

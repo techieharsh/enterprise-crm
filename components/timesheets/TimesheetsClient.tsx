@@ -8,6 +8,7 @@ import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Clock, Plus, Trash2, CheckCircle2, User, Briefcase, Calendar, X, Loader2 } from 'lucide-react';
 import { SearchableTaskSelect, TaskOption } from '@/components/ui/SearchableTaskSelect';
 import { SearchableStaffSelect } from '@/components/ui/SearchableManagerSelect';
+import { Modal } from '@/components/ui/Modal';
 
 interface TimeEntry {
   id: string;
@@ -253,15 +254,18 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
       </div>
 
       {/* LOG TIME MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg sm:max-w-xl w-full p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-4 animate-in zoom-in-95 duration-150">
+      <Modal
+        isOpen={showModal}
+        onClose={() => setShowModal(false)}
+        ariaLabel="Log Billable Engineering / Consulting Hours"
+        panelClassName="max-w-lg sm:max-w-xl p-5 sm:p-7 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
                 <Clock className="w-5 h-5 text-blue-600" />
                 Log Billable Engineering / Consulting Hours
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg">
+              <button type="button" onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -285,7 +289,7 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
                 required
               />
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Hours Spent</label>
                   <input
@@ -344,16 +348,14 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Log Time Entry
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

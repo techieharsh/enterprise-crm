@@ -7,6 +7,7 @@ import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/expo
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { CreditCard, CheckCircle2, ShieldCheck, X, Loader2, Lock, FileText, Printer, Download } from 'lucide-react';
 import { InvoiceDocumentModal, InvoiceDocument } from '@/components/invoices/InvoiceDocumentModal';
+import { Modal } from '@/components/ui/Modal';
 
 interface Invoice {
   id: string;
@@ -268,9 +269,14 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
       </div>
 
       {/* STRIPE PAYMENT MODAL */}
-      {payingInvoice && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={Boolean(payingInvoice)}
+        onClose={() => setPayingInvoice(null)}
+        ariaLabel="Secure Stripe Checkout"
+        panelClassName="max-w-md p-5 sm:p-6 space-y-4"
+      >
+        {payingInvoice && (
+          <>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
@@ -281,7 +287,7 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
                   <p className="text-[11px] text-slate-500">{payingInvoice.invoiceNumber}</p>
                 </div>
               </div>
-              <button onClick={() => setPayingInvoice(null)} className="text-slate-400 hover:text-slate-700">
+              <button type="button" onClick={() => setPayingInvoice(null)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -336,23 +342,23 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
                 <button
                   type="button"
                   onClick={() => setPayingInvoice(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md flex items-center gap-2 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   Confirm & Pay {formatCurrency(payingInvoice.totalAmount)}
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
       {/* Printable Invoice & Receipt View Modal */}
       {viewingInvoice && (

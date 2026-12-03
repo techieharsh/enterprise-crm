@@ -7,6 +7,7 @@ import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/expo
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { SearchableManagerSelect } from '@/components/ui/SearchableManagerSelect';
+import { Modal } from '@/components/ui/Modal';
 import {
   Briefcase,
   Plus,
@@ -1176,9 +1177,15 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
       )}
 
       {/* CREATE NEW PROJECT MODAL */}
-      {showModal && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={showModal}
+        onClose={() => {
+          setModalError(null);
+          setShowModal(false);
+        }}
+        ariaLabel="Create New Project"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <div className="w-9 h-9 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center">
@@ -1240,7 +1247,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-semibold text-slate-700 mb-1">Billing Type</label>
                   <select
@@ -1267,7 +1274,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <SearchableManagerSelect
                   label="Project Manager"
                   managers={managers}
@@ -1309,9 +1316,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
     </div>
   );
 }

@@ -566,7 +566,7 @@ export function Navbar({
             </button>
 
             {showQuickCreate && (
-              <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-50 animate-dropdown origin-top-right">
+              <div className="absolute right-0 mt-2 w-52 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-50 animate-dropdown origin-top-right">
                 <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                   Quick Actions
                 </div>
@@ -627,7 +627,7 @@ export function Navbar({
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 py-3 z-50 animate-dropdown origin-top-right">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 py-3 z-50 animate-dropdown origin-top-right">
                 <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-900">Notifications</span>
@@ -708,7 +708,7 @@ export function Navbar({
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-dropdown origin-top-right">
+              <div className="absolute right-0 mt-2 w-72 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-dropdown origin-top-right">
                 {/* Account Info */}
                 <div className="px-4 py-2.5 border-b border-slate-100">
                   <div className="text-xs font-bold text-slate-900 truncate">{currentUserName}</div>

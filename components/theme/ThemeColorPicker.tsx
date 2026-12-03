@@ -110,7 +110,7 @@ export function ThemeColorPicker({ variant = 'light' }: ThemeColorPickerProps) {
         <div
           role="dialog"
           aria-label="Theme color selector"
-          className="absolute right-0 mt-2 w-80 max-h-[82vh] overflow-y-auto bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-50 animate-dropdown origin-top-right space-y-3.5"
+          className="absolute right-0 mt-2 w-80 max-w-[calc(100vw-1.5rem)] max-h-[82vh] overflow-y-auto bg-white text-slate-800 rounded-2xl shadow-xl border border-slate-200 p-3.5 z-50 animate-dropdown origin-top-right space-y-3.5"
         >
           <div className="flex items-center justify-between pb-2 border-b border-slate-100">
             <div>

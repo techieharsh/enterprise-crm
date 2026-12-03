@@ -168,7 +168,7 @@ export function SearchableManagerSelect({
 
       {/* Searchable Dropdown Popup */}
       {isOpen && (
-        <div className="absolute left-0 top-full mt-1.5 w-[280px] sm:w-[320px] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100">
+        <div className="absolute left-0 right-0 sm:right-auto top-full mt-1.5 w-full sm:w-[320px] max-w-[calc(100vw-2.5rem)] bg-white border border-slate-200 rounded-2xl shadow-2xl z-50 overflow-hidden text-xs animate-in fade-in zoom-in-95 duration-100">
           {/* Live Search Input */}
           <div className="p-2.5 border-b border-slate-100 bg-slate-50/90 sticky top-0">
             <div className="relative">

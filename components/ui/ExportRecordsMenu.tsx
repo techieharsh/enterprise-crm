@@ -120,7 +120,7 @@ export function ExportRecordsMenu<T>({
         <div
           role="menu"
           aria-label="Export format options"
-          className="absolute right-0 mt-2 w-56 bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-50 animate-dropdown origin-top-right"
+          className="absolute right-0 mt-2 w-56 max-w-[calc(100vw-1.5rem)] bg-white rounded-2xl shadow-xl border border-slate-200/90 p-1.5 z-50 animate-dropdown origin-top-right"
         >
           <div className="px-3 py-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider">
             Download {rows.length} {rows.length === 1 ? 'record' : 'records'}

@@ -8,6 +8,7 @@ import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { DigitalSignaturePad } from './DigitalSignaturePad';
 import { SignedCertificateModal } from './SignedCertificateModal';
+import { Modal } from '@/components/ui/Modal';
 import { 
   FileText, 
   Plus, 
@@ -432,21 +433,24 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
       </div>
 
       {/* CREATE PROPOSAL / NOC MODAL */}
-      {showCreateModal && (
-        <div className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4">
+      <Modal
+        isOpen={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        ariaLabel="Draft New Document"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                <Plus className="w-5 h-5 text-indigo-600" />
-                Draft New {docType === 'NOC' ? 'No Objection Certificate (NOC)' : docType === 'PROPOSAL' ? 'Commercial Proposal' : 'Contract'}
+                <Plus className="w-5 h-5 text-indigo-600 shrink-0" />
+                <span>Draft New {docType === 'NOC' ? 'No Objection Certificate (NOC)' : docType === 'PROPOSAL' ? 'Commercial Proposal' : 'Contract'}</span>
               </h2>
-              <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-700">
+              <button type="button" onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <form onSubmit={handleCreate} className="space-y-3 text-xs">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">Document Type</label>
                   <select
@@ -518,36 +522,39 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm flex items-center gap-1.5"
+                  className="px-5 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-sm flex items-center gap-1.5 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                   Save & Issue Document
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </Modal>
 
       {/* DIGITAL SIGNATURE CANVAS EXECUTION MODAL */}
-      {signingDoc && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200 space-y-4 my-8">
+      <Modal
+        isOpen={Boolean(signingDoc)}
+        onClose={() => setSigningDoc(null)}
+        ariaLabel="Digital Signature Execution"
+        panelClassName="max-w-lg p-5 sm:p-6 space-y-4"
+      >
+        {signingDoc && (
+          <>
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                   <PenTool className="w-4 h-4" />
                 </div>
-                <div>
+                <div className="min-w-0">
                   <h2 className="text-base font-bold text-slate-900">
                     Digital Signature Execution
                   </h2>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 truncate">
                     {signingDoc.contractType}: {signingDoc.contractNumber} • {signingDoc.organization.name}
                   </p>
                 </div>
               </div>
-              <button onClick={() => setSigningDoc(null)} className="text-slate-400 hover:text-slate-700">
+              <button type="button" onClick={() => setSigningDoc(null)} className="text-slate-400 hover:text-slate-700 p-1 rounded-lg cursor-pointer shrink-0">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -604,23 +611,23 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
                 <button
                   type="button"
                   onClick={() => setSigningDoc(null)}
-                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold"
+                  className="px-4 py-2 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 font-semibold cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md flex items-center gap-2"
+                  className="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold shadow-md flex items-center gap-2 cursor-pointer"
                 >
                   {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
                   <span>Sign & Execute Document</span>
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </Modal>
 
       {/* VIEW SIGNED CERTIFICATE MODAL */}
       {viewingDoc && (

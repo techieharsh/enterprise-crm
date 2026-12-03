@@ -1,8 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { createPortal } from 'react-dom';
+import React, { useState } from 'react';
 import { FEATURES } from '@/lib/features';
+import { Modal } from '@/components/ui/Modal';
 import { 
   Lock, 
   KeyRound, 
@@ -28,7 +28,6 @@ export function ChangePasswordModal({
   userEmail,
   userName,
 }: ChangePasswordModalProps) {
-  const [mounted, setMounted] = useState(false);
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -40,10 +39,6 @@ export function ChangePasswordModal({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleReset = () => {
     setCurrentPassword('');
@@ -58,7 +53,7 @@ export function ChangePasswordModal({
     onClose();
   };
 
-  if (!isOpen || !mounted) return null;
+  if (!isOpen) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -127,21 +122,15 @@ export function ChangePasswordModal({
   const isMinLength = newPassword.length >= 6;
   const isMatch = newPassword.length > 0 && newPassword === confirmPassword;
 
-  const modalElement = (
-    <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/60 backdrop-blur-xs flex min-h-screen items-center justify-center p-4 sm:p-6 animate-fade-in">
-      {/* Clickable backdrop overlay to dismiss */}
-      <div 
-        className="fixed inset-0 -z-10 cursor-pointer" 
-        onClick={handleClose} 
-        aria-hidden="true"
-      />
-
-      <div 
-        className="relative bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-100 overflow-hidden my-auto transform transition-all animate-scale-up"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Modal Header */}
-        <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      ariaLabel="Change Password"
+      panelClassName="max-w-md overflow-hidden border-slate-100"
+    >
+      {/* Modal Header */}
+      <div className="px-5 sm:px-6 py-4 sm:py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center border border-blue-100/80 shadow-xs">
               <KeyRound className="w-5 h-5" />
@@ -307,9 +296,6 @@ export function ChangePasswordModal({
             </button>
           </div>
         </form>
-      </div>
-    </div>
+    </Modal>
   );
-
-  return createPortal(modalElement, document.body);
 }
