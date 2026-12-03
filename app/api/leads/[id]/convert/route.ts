@@ -49,7 +49,14 @@ export async function POST(
 
     const orgName = (body.organizationName || lead.company).trim();
     const dealTitle = (body.dealTitle || lead.title).trim();
-    const dealValue = Math.max(0, Number(body.value ?? lead.estimatedValue) || 0);
+    if (!orgName || orgName.length < 2 || !dealTitle || dealTitle.length < 2) {
+      return NextResponse.json({ error: 'Deal title and client organization name are required (minimum 2 characters).' }, { status: 400 });
+    }
+    const rawValue = body.value !== undefined ? Number(body.value) : Number(lead.estimatedValue || 0);
+    if (Number.isNaN(rawValue) || rawValue < 0) {
+      return NextResponse.json({ error: 'Deal value must be 0 or greater.' }, { status: 400 });
+    }
+    const dealValue = Math.max(0, rawValue);
     const dealType = body.dealType || 'HYBRID_RETAINER';
     const ownerId = body.assignedToId || lead.assignedToId || session.id;
 

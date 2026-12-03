@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession } from '@/lib/auth';
+import { isValidEmail } from '@/lib/validation';
 
 // GET all accounts
 export async function GET() {
@@ -25,8 +26,18 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, domain, industry, tier, annualRevenue, phone, city, country, contactName, contactEmail } = body;
 
-    if (!name) {
-      return NextResponse.json({ error: 'Company name is required' }, { status: 400 });
+    if (!name || !String(name).trim() || String(name).trim().length < 2) {
+      return NextResponse.json({ error: 'Company name is required (minimum 2 characters).' }, { status: 400 });
+    }
+    const parsedRevenue = annualRevenue !== undefined && annualRevenue !== '' ? Number(annualRevenue) : 0;
+    if (Number.isNaN(parsedRevenue) || parsedRevenue < 0) {
+      return NextResponse.json({ error: 'Annual revenue cannot be negative.' }, { status: 400 });
+    }
+    if ((contactName && !contactEmail) || (contactEmail && !contactName)) {
+      return NextResponse.json({ error: 'Provide both primary contact name and email, or leave both blank.' }, { status: 400 });
+    }
+    if (contactEmail && !isValidEmail(String(contactEmail))) {
+      return NextResponse.json({ error: 'Please enter a valid primary contact email address.' }, { status: 400 });
     }
 
     const org = await prisma.organization.create({
@@ -126,10 +137,21 @@ export async function PATCH(req: NextRequest) {
     }
 
     const updateData: any = {};
-    if (name) updateData.name = name;
+    if (name !== undefined) {
+      if (!String(name).trim() || String(name).trim().length < 2) {
+        return NextResponse.json({ error: 'Company name is required (minimum 2 characters).' }, { status: 400 });
+      }
+      updateData.name = String(name).trim();
+    }
     if (industry) updateData.industry = industry;
     if (tier) updateData.tier = tier;
-    if (annualRevenue !== undefined) updateData.annualRevenue = parseFloat(annualRevenue);
+    if (annualRevenue !== undefined) {
+      const parsedRev = Number(annualRevenue);
+      if (Number.isNaN(parsedRev) || parsedRev < 0) {
+        return NextResponse.json({ error: 'Annual revenue cannot be negative.' }, { status: 400 });
+      }
+      updateData.annualRevenue = parsedRev;
+    }
     if (status) updateData.status = status;
     if (city !== undefined) updateData.city = city;
     if (country !== undefined) updateData.country = country;

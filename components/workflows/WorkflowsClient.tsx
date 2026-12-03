@@ -6,6 +6,8 @@ import { FEATURES } from '@/lib/features';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Modal } from '@/components/ui/Modal';
+import { validateWorkflowForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import {
   Zap,
   Plus,
@@ -69,6 +71,7 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
   const [triggerEvent, setTriggerEvent] = useState('DEAL_WON');
   const [actionType, setActionType] = useState('CREATE_PROJECT');
   const [isActive, setIsActive] = useState(true);
+  const [formErrors, setFormErrors] = useState<FieldErrors<'name' | 'triggerEvent' | 'actionType'>>({});
 
   const showNotice = (type: 'success' | 'error', message: string) => {
     setToast({ type, message });
@@ -95,7 +98,9 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
 
   const handleSaveRule = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const errs = validateWorkflowForm({ name, triggerEvent, actionType });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
     setSubmitting(true);
 
     try {
@@ -438,17 +443,25 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
               </button>
             </div>
 
-            <form onSubmit={handleSaveRule} className="space-y-3.5 text-xs">
+            <form noValidate onSubmit={handleSaveRule} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Rule Name</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Rule Name <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Auto-Create Project on Deal Won"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/20"
+                  aria-invalid={Boolean(formErrors.name)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (formErrors.name) setFormErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2 border rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 ${
+                    formErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-amber-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.name} />
               </div>
 
               <div>

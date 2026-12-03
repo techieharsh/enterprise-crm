@@ -8,6 +8,8 @@ import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { SearchableManagerSelect } from '@/components/ui/SearchableManagerSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateProjectForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import {
   Briefcase,
   Plus,
@@ -113,6 +115,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
   const [billableType, setBillableType] = useState('FIXED_PRICE');
   const [managerId, setManagerId] = useState(managers[0]?.id || '');
   const [targetDate, setTargetDate] = useState('2027-01-31');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'organizationId' | 'name' | 'billableType' | 'budget' | 'managerId' | 'targetDate'>>({});
 
   // Client options with project counts for the client filter dropdown
   const clientsWithCounts = useMemo(() => {
@@ -214,6 +217,7 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
 
   const openNewProjectModal = (preselectedClientId?: string) => {
     setModalError(null);
+    setFormErrors({});
     if (preselectedClientId) {
       setOrgId(preselectedClientId);
     } else if (selectedClientId !== 'ALL') {
@@ -233,8 +237,16 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
     setModalError(null);
-    if (!orgId || !projectName.trim()) {
-      setModalError('Please select a client organization and enter a project name.');
+    const errs = validateProjectForm({
+      organizationId: orgId,
+      name: projectName,
+      billableType,
+      budget,
+      managerId,
+      targetDate,
+    });
+    setFormErrors(errs);
+    if (hasErrors(errs)) {
       return;
     }
 
@@ -1208,9 +1220,9 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-4 text-xs">
               {modalError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl flex items-start justify-between gap-2 text-xs">
+                <div role="alert" className="bg-rose-50 border border-rose-200 text-rose-800 p-3 rounded-xl flex items-start justify-between gap-2 text-xs">
                   <div className="flex items-start gap-2">
                     <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
                     <div>
@@ -1228,28 +1240,47 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                 </div>
               )}
 
-              <SearchableClientSelect
-                label="Client Organization"
-                clients={organizations}
-                value={orgId}
-                onChange={(id) => setOrgId(id)}
-              />
+              <div>
+                <SearchableClientSelect
+                  label="Client Organization"
+                  clients={organizations}
+                  value={orgId}
+                  onChange={(id) => {
+                    setOrgId(id);
+                    if (formErrors.organizationId) setFormErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
+                  required
+                />
+                <FormFieldError message={formErrors.organizationId} />
+              </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Project Name</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Project Name
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Core System Implementation"
                   value={projectName}
-                  onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 focus:ring-purple-500/20"
+                  aria-invalid={Boolean(formErrors.name)}
+                  onChange={(e) => {
+                    setProjectName(e.target.value);
+                    if (formErrors.name) setFormErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 ${
+                    formErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-purple-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.name} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Billing Type</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Billing Type
+                    <RequiredMark />
+                  </label>
                   <select
                     value={billableType}
                     onChange={(e) => setBillableType(e.target.value)}
@@ -1263,35 +1294,60 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Budget (₹)</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Budget (₹)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
-                    required
+                    min="1"
                     value={budget}
-                    onChange={(e) => setBudget(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 font-semibold"
+                    aria-invalid={Boolean(formErrors.budget)}
+                    onChange={(e) => {
+                      setBudget(e.target.value);
+                      if (formErrors.budget) setFormErrors((p) => ({ ...p, budget: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 font-semibold ${
+                      formErrors.budget ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.budget} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <SearchableManagerSelect
-                  label="Project Manager"
-                  managers={managers}
-                  value={managerId}
-                  onChange={(id) => setManagerId(id)}
-                  required
-                />
+                <div>
+                  <SearchableManagerSelect
+                    label="Project Manager"
+                    managers={managers}
+                    value={managerId}
+                    onChange={(id) => {
+                      setManagerId(id);
+                      if (formErrors.managerId) setFormErrors((p) => ({ ...p, managerId: undefined }));
+                    }}
+                    required
+                  />
+                  <FormFieldError message={formErrors.managerId} />
+                </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Target Date</label>
+                  <label className="block font-semibold text-slate-700 mb-1">
+                    Target Date
+                    <RequiredMark />
+                  </label>
                   <input
                     type="date"
-                    required
                     value={targetDate}
-                    onChange={(e) => setTargetDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 font-semibold"
+                    aria-invalid={Boolean(formErrors.targetDate)}
+                    onChange={(e) => {
+                      setTargetDate(e.target.value);
+                      if (formErrors.targetDate) setFormErrors((p) => ({ ...p, targetDate: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 font-semibold ${
+                      formErrors.targetDate ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.targetDate} />
                 </div>
               </div>
 

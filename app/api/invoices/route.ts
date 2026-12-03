@@ -24,13 +24,20 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { organizationId, description, amount, recurringFrequency, dueDate } = body;
 
-    if (!organizationId || !amount) {
-      return NextResponse.json({ error: 'Organization and amount are required' }, { status: 400 });
+    if (!organizationId || amount === undefined || amount === null || amount === '') {
+      return NextResponse.json({ error: 'Organization and subtotal amount are required.' }, { status: 400 });
+    }
+
+    const subtotal = Number(amount);
+    if (Number.isNaN(subtotal) || subtotal <= 0) {
+      return NextResponse.json({ error: 'Invoice subtotal amount must be greater than 0.' }, { status: 400 });
+    }
+    if (description !== undefined && String(description).trim().length > 0 && String(description).trim().length < 3) {
+      return NextResponse.json({ error: 'Invoice description must be at least 3 characters.' }, { status: 400 });
     }
 
     const count = await prisma.invoice.count();
     const invoiceNumber = `INV-2026-${1100 + count}`;
-    const subtotal = parseFloat(amount) || 0;
     const taxAmount = subtotal * 0.1;
     const totalAmount = subtotal + taxAmount;
 

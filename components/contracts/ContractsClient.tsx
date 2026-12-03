@@ -9,6 +9,8 @@ import { SearchableClientSelect, ClientOption } from '@/components/ui/Searchable
 import { DigitalSignaturePad } from './DigitalSignaturePad';
 import { SignedCertificateModal } from './SignedCertificateModal';
 import { Modal } from '@/components/ui/Modal';
+import { validateContractForm, validateSignContractForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   FileText, 
   Plus, 
@@ -70,8 +72,14 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
   const [content, setContent] = useState(
     'Scope of Work Proposal detailing deliverables, technical milestones, architecture review, and payment schedule.'
   );
+  const [createErrors, setCreateErrors] = useState<FieldErrors<'docType' | 'value' | 'organizationId' | 'title' | 'content'>>({});
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
+  const [signErrors, setSignErrors] = useState<FieldErrors<'signerName' | 'legalAgreementChecked'>>({});
+  const [signServerError, setSignServerError] = useState<string | null>(null);
 
   const openCreateModal = (type: 'PROPOSAL' | 'NOC' | 'MSA') => {
+    setCreateErrors({});
+    setCreateServerError(null);
     setDocType(type);
     if (type === 'PROPOSAL') {
       setTitle('Strategic Scope of Work & Commercial Proposal');
@@ -91,7 +99,10 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title || !orgId) return;
+    setCreateServerError(null);
+    const errs = validateContractForm({ docType, value, organizationId: orgId, title, content });
+    setCreateErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -99,11 +110,11 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          title,
+          title: title.trim(),
           organizationId: orgId,
           contractType: docType,
           value: parseFloat(value) || 0,
-          content,
+          content: content.trim(),
         }),
       });
 
@@ -112,11 +123,13 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
 
       setContracts((prev) => [data.contract, ...prev]);
       setShowCreateModal(false);
+      setCreateErrors({});
+      setCreateServerError(null);
       setToast(`Drafted ${data.contract.contractType} (${data.contract.contractNumber}) successfully!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating document');
+      setCreateServerError(err.message || 'Error creating document');
     } finally {
       setSubmitting(false);
     }
@@ -124,7 +137,11 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
 
   const handleSignDocument = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!signingDoc || !signerName) return;
+    if (!signingDoc) return;
+    setSignServerError(null);
+    const errs = validateSignContractForm({ signerName, legalAgreementChecked });
+    setSignErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -134,7 +151,7 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
         body: JSON.stringify({
           id: signingDoc.id,
           action: 'SIGN',
-          signerName,
+          signerName: signerName.trim(),
           signatureDataUrl: signatureDataUrl || null,
         }),
       });
@@ -146,11 +163,13 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
         prev.map((c) => (c.id === signingDoc.id ? data.contract : c))
       );
       setSigningDoc(null);
+      setSignErrors({});
+      setSignServerError(null);
       setToast(`${data.contract.contractType} ${data.contract.contractNumber} digitally signed & executed!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error executing digital signature');
+      setSignServerError(err.message || 'Error executing digital signature');
     } finally {
       setSubmitting(false);
     }
@@ -449,10 +468,18 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-3 text-xs">
+              {createServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {createServerError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Document Type</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Document Type
+                    <RequiredMark />
+                  </label>
                   <select
                     value={docType}
                     onChange={(e) => setDocType(e.target.value as any)}
@@ -468,47 +495,78 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     {docType === 'NOC' ? 'Reference Fee / Value (₹)' : 'Proposal Value (₹)'}
+                    <RequiredMark />
                   </label>
                   <input
                     type="number"
+                    min="0"
                     value={value}
-                    onChange={(e) => setValue(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 font-semibold"
+                    aria-invalid={Boolean(createErrors.value)}
+                    onChange={(e) => {
+                      setValue(e.target.value);
+                      if (createErrors.value) setCreateErrors((p) => ({ ...p, value: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 font-semibold ${
+                      createErrors.value ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.value} />
                 </div>
               </div>
 
               {/* Searchable Client Selector */}
-              <SearchableClientSelect
-                label="Target Client Organization"
-                clients={organizations}
-                value={orgId}
-                onChange={(id) => setOrgId(id)}
-                required
-              />
+              <div>
+                <SearchableClientSelect
+                  label="Target Client Organization"
+                  clients={organizations}
+                  value={orgId}
+                  onChange={(id) => {
+                    setOrgId(id);
+                    if (createErrors.organizationId) setCreateErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
+                  required
+                />
+                <FormFieldError message={createErrors.organizationId} />
+              </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Document Title</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Document Title
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                  aria-invalid={Boolean(createErrors.title)}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white ${
+                    createErrors.title ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={createErrors.title} />
               </div>
 
               <div>
                 <label className="block font-bold text-slate-700 mb-1">
                   {docType === 'NOC' ? 'Certification & Clearance Declaration' : 'Proposal Scope & Acceptance Terms'}
+                  <RequiredMark />
                 </label>
                 <textarea
                   rows={4}
-                  required
                   value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white leading-relaxed"
+                  aria-invalid={Boolean(createErrors.content)}
+                  onChange={(e) => {
+                    setContent(e.target.value);
+                    if (createErrors.content) setCreateErrors((p) => ({ ...p, content: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white leading-relaxed ${
+                    createErrors.content ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={createErrors.content} />
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">
@@ -572,16 +630,30 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
               )}
             </div>
 
-            <form onSubmit={handleSignDocument} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleSignDocument} className="space-y-4 text-xs">
+              {signServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {signServerError}
+                </div>
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Signer Legal Name</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Signer Legal Name
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={signerName}
-                  onChange={(e) => setSignerName(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-900 font-semibold bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+                  aria-invalid={Boolean(signErrors.signerName)}
+                  onChange={(e) => {
+                    setSignerName(e.target.value);
+                    if (signErrors.signerName) setSignErrors((p) => ({ ...p, signerName: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-900 font-semibold bg-white focus:outline-none focus:ring-2 ${
+                    signErrors.signerName ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-emerald-500/20'
+                  }`}
                 />
+                <FormFieldError message={signErrors.signerName} />
               </div>
 
               {/* Real Interactive Drawing Canvas */}
@@ -592,19 +664,27 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
               />
 
               {/* Legal Confirmation Checkbox */}
-              <div className="flex items-start gap-2 pt-1 text-[11px] text-slate-600">
-                <input
-                  type="checkbox"
-                  id="legalConfirm"
-                  required
-                  checked={legalAgreementChecked}
-                  onChange={(e) => setLegalAgreementChecked(e.target.checked)}
-                  className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500"
-                />
-                <label htmlFor="legalConfirm" className="cursor-pointer">
-                  I certify that I am authorized to digitally sign and execute this{' '}
-                  <span className="font-bold text-slate-800">{signingDoc.contractType}</span> with full legal enforceability under electronic signature regulations.
-                </label>
+              <div>
+                <div className="flex items-start gap-2 pt-1 text-[11px] text-slate-600">
+                  <input
+                    type="checkbox"
+                    id="legalConfirm"
+                    checked={legalAgreementChecked}
+                    onChange={(e) => {
+                      setLegalAgreementChecked(e.target.checked);
+                      if (signErrors.legalAgreementChecked) {
+                        setSignErrors((p) => ({ ...p, legalAgreementChecked: undefined }));
+                      }
+                    }}
+                    className="mt-0.5 rounded text-emerald-600 focus:ring-emerald-500"
+                  />
+                  <label htmlFor="legalConfirm" className="cursor-pointer">
+                    I certify that I am authorized to digitally sign and execute this{' '}
+                    <span className="font-bold text-slate-800">{signingDoc.contractType}</span> with full legal enforceability under electronic signature regulations.
+                    <RequiredMark />
+                  </label>
+                </div>
+                <FormFieldError message={signErrors.legalAgreementChecked} />
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Modal } from '@/components/ui/Modal';
+import { validateCampaignForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import {
   MailCheck,
   Plus,
@@ -81,6 +83,7 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
   const [firstStepBody, setFirstStepBody] = useState(
     'Hi {{contact.firstName}}, we wanted to share an update about your workspace.'
   );
+  const [formErrors, setFormErrors] = useState<FieldErrors<'name' | 'firstStepDelay'>>({});
 
   // Add Drip Step Inline State
   const [addingStepFor, setAddingStepFor] = useState<string | null>(null);
@@ -114,7 +117,9 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
 
   const handleCreateCampaign = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    const errs = validateCampaignForm({ name, firstStepDelay });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
     setSubmitting(true);
     try {
       const res = await fetch('/api/campaigns', {
@@ -633,17 +638,25 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
               </button>
             </div>
 
-            <form onSubmit={handleCreateCampaign} className="space-y-3.5 text-xs">
+            <form noValidate onSubmit={handleCreateCampaign} className="space-y-3.5 text-xs">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">Campaign Name</label>
+                <label className="block font-semibold text-slate-700 mb-1">
+                  Campaign Name <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   placeholder="e.g. Client Onboarding & Quarterly Check-in"
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  className="w-full px-3.5 py-2 border border-slate-200 rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  aria-invalid={Boolean(formErrors.name)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (formErrors.name) setFormErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2 border rounded-xl bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 ${
+                    formErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.name} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getCurrentSession } from '@/lib/auth';
+import { isValidEmail, isValidPhone } from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
@@ -38,11 +39,17 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, email, role, department, title, phone } = body;
 
-    if (!name || !email) {
-      return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 });
+    if (!name || !String(name).trim() || String(name).trim().length < 2 || !email || !String(email).trim()) {
+      return NextResponse.json({ error: 'Employee name (min 2 characters) and work email are required.' }, { status: 400 });
     }
 
-    const normalizedEmail = email.trim().toLowerCase();
+    const normalizedEmail = String(email).trim().toLowerCase();
+    if (!isValidEmail(normalizedEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid work email address.' }, { status: 400 });
+    }
+    if (phone && !isValidPhone(String(phone))) {
+      return NextResponse.json({ error: 'Please enter a valid phone number (7-15 digits).' }, { status: 400 });
+    }
 
     // Check if user already exists
     const existing = await prisma.user.findUnique({

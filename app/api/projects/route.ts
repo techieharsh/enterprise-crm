@@ -44,8 +44,12 @@ export async function POST(req: NextRequest) {
       initialMilestones,
     } = body;
 
-    if (!name || !organizationId) {
-      return NextResponse.json({ error: 'Project name and target client organization are required' }, { status: 400 });
+    if (!name || !String(name).trim() || String(name).trim().length < 3 || !organizationId) {
+      return NextResponse.json({ error: 'Project name (min 3 characters) and target client organization are required.' }, { status: 400 });
+    }
+    const parsedBudget = Number(budget);
+    if (budget === undefined || budget === '' || Number.isNaN(parsedBudget) || parsedBudget <= 0) {
+      return NextResponse.json({ error: 'Project budget must be greater than 0.' }, { status: 400 });
     }
 
     // Generate guaranteed unique project reference code

@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import { formatDate } from '@/lib/utils';
 import { LifeBuoy, Plus, MessageSquare, CheckCircle2, X, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
+import { validateTicketForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 
 interface TicketMessage {
   id: string;
@@ -40,10 +42,13 @@ export function ClientTicketsList({ initialTickets, organizationId, orgName }: C
   const [subject, setSubject] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
   const [description, setDescription] = useState('');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'subject' | 'priority' | 'description'>>({});
 
   const handleCreateTicket = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject || !description) return;
+    const errs = validateTicketForm({ subject, priority, description }, false);
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -188,21 +193,31 @@ export function ClientTicketsList({ initialTickets, organizationId, orgName }: C
               </button>
             </div>
 
-            <form onSubmit={handleCreateTicket} className="space-y-3 text-xs">
+            <form noValidate onSubmit={handleCreateTicket} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Subject / Issue Summary</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Subject / Issue Summary <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  aria-invalid={Boolean(formErrors.subject)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
+                  }}
                   placeholder="e.g. Webhook delivery timeout in production"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white ${
+                    formErrors.subject ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={formErrors.subject} />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Severity / Urgency</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Severity / Urgency <RequiredMark />
+                </label>
                 <select
                   value={priority}
                   onChange={(e) => setPriority(e.target.value)}
@@ -216,15 +231,23 @@ export function ClientTicketsList({ initialTickets, organizationId, orgName }: C
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Details & Reproduction Steps</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Details &amp; Reproduction Steps <RequiredMark />
+                </label>
                 <textarea
                   rows={3}
-                  required
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  aria-invalid={Boolean(formErrors.description)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (formErrors.description) setFormErrors((p) => ({ ...p, description: undefined }));
+                  }}
                   placeholder="Describe what occurred, expected outcome, or error details..."
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white ${
+                    formErrors.description ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={formErrors.description} />
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2">

@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { FEATURES } from '@/lib/features';
 import { Modal } from '@/components/ui/Modal';
+import { validateChangePasswordForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   Lock, 
   KeyRound, 
@@ -38,6 +40,7 @@ export function ChangePasswordModal({
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<'currentPassword' | 'newPassword' | 'confirmPassword'>>({});
   const [success, setSuccess] = useState<string | null>(null);
 
   const handleReset = () => {
@@ -45,6 +48,7 @@ export function ChangePasswordModal({
     setNewPassword('');
     setConfirmPassword('');
     setError(null);
+    setFieldErrors({});
     setSuccess(null);
   };
 
@@ -60,23 +64,9 @@ export function ChangePasswordModal({
     setError(null);
     setSuccess(null);
 
-    if (!currentPassword) {
-      setError('Please enter your current password.');
-      return;
-    }
-
-    if (newPassword.length < 6) {
-      setError('New password must be at least 6 characters long.');
-      return;
-    }
-
-    if (newPassword !== confirmPassword) {
-      setError('New password and confirmation password do not match.');
-      return;
-    }
-
-    if (currentPassword === newPassword) {
-      setError('New password must be different from your current password.');
+    const errs = validateChangePasswordForm({ currentPassword, newPassword, confirmPassword });
+    setFieldErrors(errs);
+    if (hasErrors(errs)) {
       return;
     }
 
@@ -156,7 +146,7 @@ export function ChangePasswordModal({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+        <form noValidate onSubmit={handleSubmit} className="p-6 space-y-4">
           {/* Status Banners */}
           {error && (
             <div className="p-3.5 bg-red-50/90 border border-red-200/90 rounded-xl flex items-start gap-2.5 text-xs text-red-700 animate-shake">
@@ -177,6 +167,7 @@ export function ChangePasswordModal({
             <div className="flex items-center justify-between mb-1.5">
               <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                 Current Password
+                <RequiredMark />
               </label>
               {FEATURES.demoQuickLogin && (
                 <span className="text-[10px] text-slate-400">Default: <code className="bg-slate-100 px-1 py-0.5 rounded text-slate-600 font-mono">demo123</code></span>
@@ -186,11 +177,16 @@ export function ChangePasswordModal({
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type={showCurrent ? 'text' : 'password'}
-                required
                 value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.currentPassword)}
+                onChange={(e) => {
+                  setCurrentPassword(e.target.value);
+                  if (fieldErrors.currentPassword) setFieldErrors((p) => ({ ...p, currentPassword: undefined }));
+                }}
                 placeholder="Enter current password"
-                className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white text-slate-800"
+                className={`w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white text-slate-800 ${
+                  fieldErrors.currentPassword ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
+                }`}
               />
               <button
                 type="button"
@@ -201,22 +197,29 @@ export function ChangePasswordModal({
                 {showCurrent ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FormFieldError message={fieldErrors.currentPassword} />
           </div>
 
           {/* New Password Field */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               New Password
+              <RequiredMark />
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type={showNew ? 'text' : 'password'}
-                required
                 value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.newPassword)}
+                onChange={(e) => {
+                  setNewPassword(e.target.value);
+                  if (fieldErrors.newPassword) setFieldErrors((p) => ({ ...p, newPassword: undefined }));
+                }}
                 placeholder="Minimum 6 characters"
-                className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white text-slate-800"
+                className={`w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white text-slate-800 ${
+                  fieldErrors.newPassword ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
+                }`}
               />
               <button
                 type="button"
@@ -227,22 +230,29 @@ export function ChangePasswordModal({
                 {showNew ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FormFieldError message={fieldErrors.newPassword} />
           </div>
 
           {/* Confirm New Password Field */}
           <div>
             <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
               Confirm New Password
+              <RequiredMark />
             </label>
             <div className="relative">
               <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type={showConfirm ? 'text' : 'password'}
-                required
                 value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
+                aria-invalid={Boolean(fieldErrors.confirmPassword)}
+                onChange={(e) => {
+                  setConfirmPassword(e.target.value);
+                  if (fieldErrors.confirmPassword) setFieldErrors((p) => ({ ...p, confirmPassword: undefined }));
+                }}
                 placeholder="Repeat new password"
-                className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-500 focus:bg-white text-slate-800"
+                className={`w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white text-slate-800 ${
+                  fieldErrors.confirmPassword ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20 focus:border-blue-500'
+                }`}
               />
               <button
                 type="button"
@@ -253,6 +263,7 @@ export function ChangePasswordModal({
                 {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+            <FormFieldError message={fieldErrors.confirmPassword} />
           </div>
 
           {/* Validation Checklist Indicator */}
@@ -279,7 +290,7 @@ export function ChangePasswordModal({
             </button>
             <button
               type="submit"
-              disabled={loading || !isMinLength || !isMatch}
+              disabled={loading}
               className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-bold text-white shadow-md shadow-blue-500/20 transition-all flex items-center gap-2 cursor-pointer"
             >
               {loading ? (

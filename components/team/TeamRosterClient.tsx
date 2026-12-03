@@ -28,6 +28,8 @@ import { FEATURES } from '@/lib/features';
 import { ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Modal } from '@/components/ui/Modal';
+import { validateEmployeeForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 
 export interface TeamMember {
   id: string;
@@ -76,6 +78,8 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
   const [department, setDepartment] = useState('Sales & Commercial');
   const [title, setTitle] = useState('');
   const [phone, setPhone] = useState('');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'name' | 'email' | 'department' | 'role' | 'phone'>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const availableRoles: { value: UserRole; label: string; desc: string }[] = [
     { value: 'SUPER_ADMIN', label: 'Super Admin', desc: 'Full unrestricted access across all 14 modules' },
@@ -127,10 +131,10 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
 
   const handleAddEmployee = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim() || !email.trim()) {
-      alert('Please provide employee name and email.');
-      return;
-    }
+    setServerError(null);
+    const errs = validateEmployeeForm({ name, email, department, role, phone });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -158,13 +162,15 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
       setEmail('');
       setTitle('');
       setPhone('');
+      setFormErrors({});
+      setServerError(null);
       setToastMessage(
         `Onboarded ${data.employee.name} (${data.employee.role})! They can now log in at /login with their email.`
       );
       setTimeout(() => setToastMessage(null), 5000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating employee');
+      setServerError(err.message || 'Error creating employee');
     } finally {
       setSubmitting(false);
     }
@@ -360,7 +366,11 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
             {/* Onboard Employee Action Button */}
             {currentUserRole === 'SUPER_ADMIN' && (
               <button
-                onClick={() => setShowAddModal(true)}
+                onClick={() => {
+                  setFormErrors({});
+                  setServerError(null);
+                  setShowAddModal(true);
+                }}
                 className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all active:scale-[0.98] flex items-center gap-1.5 cursor-pointer ml-auto sm:ml-0"
               >
                 <UserPlus className="w-3.5 h-3.5" />
@@ -615,40 +625,59 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleAddEmployee} className="space-y-3.5 text-xs">
+            <form noValidate onSubmit={handleAddEmployee} className="space-y-3.5 text-xs">
+              {serverError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {serverError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Employee Full Name <span className="text-red-500">*</span>
+                    Employee Full Name <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     placeholder="e.g. Rahul Sharma"
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                    aria-invalid={Boolean(formErrors.name)}
+                    onChange={(e) => {
+                      setName(e.target.value);
+                      if (formErrors.name) setFormErrors((p) => ({ ...p, name: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-medium ${
+                      formErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.name} />
                 </div>
 
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
-                    Work Email Address <span className="text-red-500">*</span>
+                    Work Email Address <RequiredMark />
                   </label>
                   <input
                     type="email"
-                    required
                     placeholder="e.g. rahul.sharma@company.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-mono text-[11px]"
+                    aria-invalid={Boolean(formErrors.email)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (formErrors.email) setFormErrors((p) => ({ ...p, email: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-mono text-[11px] ${
+                      formErrors.email ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.email} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Department</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Department <RequiredMark />
+                  </label>
                   <select
                     value={department}
                     onChange={(e) => setDepartment(e.target.value)}
@@ -663,7 +692,9 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Assigned Role</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Assigned Role <RequiredMark />
+                  </label>
                   <select
                     value={role}
                     onChange={(e) => setRole(e.target.value as UserRole)}
@@ -696,9 +727,16 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
                     type="text"
                     placeholder="+91 98765 43210"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
+                    aria-invalid={Boolean(formErrors.phone)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      if (formErrors.phone) setFormErrors((p) => ({ ...p, phone: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium ${
+                      formErrors.phone ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.phone} />
                 </div>
               </div>
 

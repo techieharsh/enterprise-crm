@@ -28,11 +28,14 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { title, organizationId, stageId, value, dealType, expectedCloseDate, assignedToId } = body;
 
-    if (!title || !organizationId || !stageId) {
-      return NextResponse.json({ error: 'Title, organization, and stage are required' }, { status: 400 });
+    if (!title || !String(title).trim() || String(title).trim().length < 3 || !organizationId || !stageId) {
+      return NextResponse.json({ error: 'Deal title (min 3 characters), client organization, and pipeline stage are required.' }, { status: 400 });
     }
 
-    const numValue = parseFloat(value) || 0;
+    const numValue = Number(value);
+    if (Number.isNaN(numValue) || numValue <= 0) {
+      return NextResponse.json({ error: 'Deal value must be greater than 0.' }, { status: 400 });
+    }
     const targetStage = await prisma.pipelineStage.findUnique({ where: { id: stageId } });
     const isWon = targetStage?.id === 'stage-5' || targetStage?.name.toLowerCase().includes('won');
     const isLost = targetStage?.id === 'stage-6' || targetStage?.name.toLowerCase().includes('lost');
@@ -144,8 +147,19 @@ export async function PATCH(req: NextRequest) {
     }
 
     const updateData: any = {};
-    if (value !== undefined) updateData.value = parseFloat(value) || 0;
-    if (title) updateData.title = title.trim();
+    if (value !== undefined) {
+      const parsedVal = Number(value);
+      if (Number.isNaN(parsedVal) || parsedVal < 0) {
+        return NextResponse.json({ error: 'Deal value cannot be negative.' }, { status: 400 });
+      }
+      updateData.value = parsedVal;
+    }
+    if (title !== undefined) {
+      if (!String(title).trim() || String(title).trim().length < 3) {
+        return NextResponse.json({ error: 'Deal title must be at least 3 characters.' }, { status: 400 });
+      }
+      updateData.title = String(title).trim();
+    }
     if (dealType) updateData.dealType = dealType;
     if (expectedCloseDate !== undefined) {
       updateData.expectedCloseDate = expectedCloseDate ? new Date(expectedCloseDate) : null;

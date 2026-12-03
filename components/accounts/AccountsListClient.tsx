@@ -7,6 +7,8 @@ import { formatCurrency } from '@/lib/utils';
 import { formatExportCurrency, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Modal } from '@/components/ui/Modal';
+import { validateAccountForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   Building2, 
   Search, 
@@ -95,6 +97,8 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
   const [country, setCountry] = useState('United States');
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
+  const [createErrors, setCreateErrors] = useState<FieldErrors<'name' | 'industry' | 'tier' | 'revenue' | 'city' | 'contactName' | 'contactEmail'>>({});
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
 
   // Edit Form State
   const [editName, setEditName] = useState('');
@@ -103,10 +107,15 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
   const [editRevenue, setEditRevenue] = useState('');
   const [editCity, setEditCity] = useState('');
   const [editCountry, setEditCountry] = useState('');
+  const [editErrors, setEditErrors] = useState<FieldErrors<'name' | 'industry' | 'tier' | 'revenue' | 'city'>>({});
+  const [editServerError, setEditServerError] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    setCreateServerError(null);
+    const errs = validateAccountForm({ name, industry, tier, revenue, city, contactName, contactEmail }, true);
+    setCreateErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -147,11 +156,13 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
       setName('');
       setContactName('');
       setContactEmail('');
+      setCreateErrors({});
+      setCreateServerError(null);
       setToast(`Successfully onboarded organization "${data.organization.name}"!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating organization');
+      setCreateServerError(err.message || 'Error creating organization');
     } finally {
       setSubmitting(false);
     }
@@ -165,11 +176,17 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
     setEditRevenue((acc.annualRevenue || 0).toString());
     setEditCity(acc.city || '');
     setEditCountry(acc.country || 'United States');
+    setEditErrors({});
+    setEditServerError(null);
   };
 
   const handleUpdate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingAccount || !editName.trim()) return;
+    if (!editingAccount) return;
+    setEditServerError(null);
+    const errs = validateAccountForm({ name: editName, industry: editIndustry, tier: editTier, revenue: editRevenue, city: editCity }, false);
+    setEditErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -207,11 +224,13 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
       );
 
       setEditingAccount(null);
+      setEditErrors({});
+      setEditServerError(null);
       setToast(`Successfully updated organization "${editName}"!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error updating organization');
+      setEditServerError(err.message || 'Error updating organization');
     } finally {
       setSubmitting(false);
     }
@@ -410,7 +429,11 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
             rows={sortedAccounts}
           />
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => {
+              setCreateErrors({});
+              setCreateServerError(null);
+              setShowCreateModal(true);
+            }}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
           >
             <Plus className="w-4 h-4" />
@@ -801,22 +824,39 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-4 text-xs">
+              {createServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {createServerError}
+                </div>
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Company Name</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Company Name
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={name}
-                  onChange={(e) => setName(e.target.value)}
+                  aria-invalid={Boolean(createErrors.name)}
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    if (createErrors.name) setCreateErrors((p) => ({ ...p, name: undefined }));
+                  }}
                   placeholder="e.g. Helix BioTech Systems"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-medium ${
+                    createErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={createErrors.name} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Industry</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Industry
+                    <RequiredMark />
+                  </label>
                   <select
                     value={industry}
                     onChange={(e) => setIndustry(e.target.value)}
@@ -828,10 +868,14 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                     <option value="E-Commerce & Retail">E-Commerce & Retail</option>
                     <option value="Manufacturing & Logistics">Manufacturing & Logistics</option>
                   </select>
+                  <FormFieldError message={createErrors.industry} />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Account Tier</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Account Tier
+                    <RequiredMark />
+                  </label>
                   <select
                     value={tier}
                     onChange={(e) => setTier(e.target.value)}
@@ -841,47 +885,87 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                     <option value="TIER_2_MIDMARKET">Tier 2: Mid-Market</option>
                     <option value="TIER_3_STARTUP">Tier 3: Startup</option>
                   </select>
+                  <FormFieldError message={createErrors.tier} />
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Annual Revenue (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Annual Revenue (₹)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
+                    min="0"
                     value={revenue}
-                    onChange={(e) => setRevenue(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(createErrors.revenue)}
+                    onChange={(e) => {
+                      setRevenue(e.target.value);
+                      if (createErrors.revenue) setCreateErrors((p) => ({ ...p, revenue: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      createErrors.revenue ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.revenue} />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Headquarters City</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Headquarters City
+                    <RequiredMark />
+                  </label>
                   <input
                     type="text"
                     value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(createErrors.city)}
+                    onChange={(e) => {
+                      setCity(e.target.value);
+                      if (createErrors.city) setCreateErrors((p) => ({ ...p, city: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      createErrors.city ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.city} />
                 </div>
               </div>
 
               <div className="pt-2 border-t border-slate-100">
-                <span className="font-bold text-slate-600 block mb-2">Primary Contact Details</span>
+                <span className="font-bold text-slate-600 block mb-2">Primary Contact Details (Optional)</span>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <input
-                    type="text"
-                    placeholder="Contact Full Name"
-                    value={contactName}
-                    onChange={(e) => setContactName(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
-                  />
-                  <input
-                    type="email"
-                    placeholder="Contact Work Email"
-                    value={contactEmail}
-                    onChange={(e) => setContactEmail(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
-                  />
+                  <div>
+                    <input
+                      type="text"
+                      placeholder="Contact Full Name"
+                      value={contactName}
+                      aria-invalid={Boolean(createErrors.contactName)}
+                      onChange={(e) => {
+                        setContactName(e.target.value);
+                        if (createErrors.contactName) setCreateErrors((p) => ({ ...p, contactName: undefined }));
+                      }}
+                      className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium ${
+                        createErrors.contactName ? 'border-red-400' : 'border-slate-200'
+                      }`}
+                    />
+                    <FormFieldError message={createErrors.contactName} />
+                  </div>
+                  <div>
+                    <input
+                      type="email"
+                      placeholder="Contact Work Email"
+                      value={contactEmail}
+                      aria-invalid={Boolean(createErrors.contactEmail)}
+                      onChange={(e) => {
+                        setContactEmail(e.target.value);
+                        if (createErrors.contactEmail) setCreateErrors((p) => ({ ...p, contactEmail: undefined }));
+                      }}
+                      className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium ${
+                        createErrors.contactEmail ? 'border-red-400' : 'border-slate-200'
+                      }`}
+                    />
+                    <FormFieldError message={createErrors.contactEmail} />
+                  </div>
                 </div>
               </div>
 
@@ -935,21 +1019,38 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
               </button>
             </div>
 
-            <form onSubmit={handleUpdate} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleUpdate} className="space-y-4 text-xs">
+              {editServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {editServerError}
+                </div>
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Company Name</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Company Name
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={editName}
-                  onChange={(e) => setEditName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-bold"
+                  aria-invalid={Boolean(editErrors.name)}
+                  onChange={(e) => {
+                    setEditName(e.target.value);
+                    if (editErrors.name) setEditErrors((p) => ({ ...p, name: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-bold ${
+                    editErrors.name ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={editErrors.name} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Industry</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Industry
+                    <RequiredMark />
+                  </label>
                   <select
                     value={editIndustry}
                     onChange={(e) => setEditIndustry(e.target.value)}
@@ -964,7 +1065,10 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Account Tier</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Account Tier
+                    <RequiredMark />
+                  </label>
                   <select
                     value={editTier}
                     onChange={(e) => setEditTier(e.target.value)}
@@ -979,22 +1083,43 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Annual Revenue (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Annual Revenue (₹)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
+                    min="0"
                     value={editRevenue}
-                    onChange={(e) => setEditRevenue(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(editErrors.revenue)}
+                    onChange={(e) => {
+                      setEditRevenue(e.target.value);
+                      if (editErrors.revenue) setEditErrors((p) => ({ ...p, revenue: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      editErrors.revenue ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.revenue} />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Headquarters City</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Headquarters City
+                    <RequiredMark />
+                  </label>
                   <input
                     type="text"
                     value={editCity}
-                    onChange={(e) => setEditCity(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(editErrors.city)}
+                    onChange={(e) => {
+                      setEditCity(e.target.value);
+                      if (editErrors.city) setEditErrors((p) => ({ ...p, city: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      editErrors.city ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.city} />
                 </div>
               </div>
 

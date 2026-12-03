@@ -3,6 +3,8 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { FEATURES } from '@/lib/features';
+import { validateLoginForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import {
   Building2,
   ShieldCheck,
@@ -24,6 +26,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors<'email' | 'password'>>({});
   const [notice, setNotice] = useState<string | null>(null);
 
   const [showPassword, setShowPassword] = useState(false);
@@ -117,7 +120,7 @@ export default function LoginPage() {
           {/* Tab Selector */}
           <div className="grid grid-cols-2 border-b border-slate-200 bg-slate-50 text-xs font-bold">
             <button
-              onClick={() => { setTab('staff'); setError(null); }}
+              onClick={() => { setTab('staff'); setError(null); setFieldErrors({}); }}
               className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${tab === 'staff'
                   ? 'border-blue-600 text-blue-700 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -127,7 +130,7 @@ export default function LoginPage() {
               <span>Staff Login</span>
             </button>
             <button
-              onClick={() => { setTab('client'); setError(null); }}
+              onClick={() => { setTab('client'); setError(null); setFieldErrors({}); }}
               className={`py-3.5 px-4 flex items-center justify-center gap-2 border-b-2 transition-all ${tab === 'client'
                   ? 'border-emerald-600 text-emerald-700 bg-white'
                   : 'border-transparent text-slate-500 hover:text-slate-800'
@@ -154,33 +157,45 @@ export default function LoginPage() {
 
             {/* Direct Credentials Form */}
             <form
+              noValidate
               onSubmit={(e) => {
                 e.preventDefault();
-                if (email) handleLogin(email, password);
+                const errs = validateLoginForm({ email, password });
+                setFieldErrors(errs);
+                if (hasErrors(errs)) return;
+                handleLogin(email, password);
               }}
               className="space-y-4"
             >
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1.5">
                   {tab === 'staff' ? 'Staff Work Email' : 'Client Representative Email'}
+                  <RequiredMark />
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type="email"
-                    required
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.email)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (fieldErrors.email) setFieldErrors((p) => ({ ...p, email: undefined }));
+                    }}
                     placeholder={tab === 'staff' ? 'e.g. alex.vance@company.com' : 'e.g. david.smith@apextechnologies.com'}
-                    className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800"
+                    className={`w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white text-slate-800 ${
+                      fieldErrors.email ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
                 </div>
+                <FormFieldError message={fieldErrors.email} />
               </div>
 
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider">
                     Password
+                    <RequiredMark />
                   </label>
                   {FEATURES.demoQuickLogin && (
                     <span className="text-[10px] text-slate-400 font-medium">Default: demo123</span>
@@ -190,11 +205,16 @@ export default function LoginPage() {
                   <Lock className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
                   <input
                     type={showPassword ? 'text' : 'password'}
-                    required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    aria-invalid={Boolean(fieldErrors.password)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (fieldErrors.password) setFieldErrors((p) => ({ ...p, password: undefined }));
+                    }}
                     placeholder="Enter your password"
-                    className="w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white text-slate-800"
+                    className={`w-full pl-9 pr-10 py-2.5 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white text-slate-800 ${
+                      fieldErrors.password ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
                   <button
                     type="button"
@@ -205,6 +225,7 @@ export default function LoginPage() {
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
                 </div>
+                <FormFieldError message={fieldErrors.password} />
               </div>
 
               <button

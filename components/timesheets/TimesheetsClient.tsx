@@ -9,6 +9,8 @@ import { Clock, Plus, Trash2, CheckCircle2, User, Briefcase, Calendar, X, Loader
 import { SearchableTaskSelect, TaskOption } from '@/components/ui/SearchableTaskSelect';
 import { SearchableStaffSelect } from '@/components/ui/SearchableManagerSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateTimesheetForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 
 interface TimeEntry {
   id: string;
@@ -55,10 +57,13 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
   const [hourlyRate, setHourlyRate] = useState('150');
   const [description, setDescription] = useState('Architecture review & sprint development');
   const [billable, setBillable] = useState(true);
+  const [formErrors, setFormErrors] = useState<FieldErrors<'taskId' | 'userId' | 'hours' | 'hourlyRate' | 'description'>>({});
 
   const handleLogTime = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!taskId || !hours) return;
+    const errs = validateTimesheetForm({ taskId, userId, hours, hourlyRate, description });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -270,58 +275,97 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
               </button>
             </div>
 
-            <form onSubmit={handleLogTime} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleLogTime} className="space-y-4 text-xs">
               {/* Searchable Project & Task Dropdown (No Overflow & Clean Alignment) */}
-              <SearchableTaskSelect
-                tasks={tasks}
-                value={taskId}
-                onChange={(id) => setTaskId(id)}
-                label="Project & Task"
-                required
-              />
+              <div>
+                <SearchableTaskSelect
+                  tasks={tasks}
+                  value={taskId}
+                  onChange={(id) => {
+                    setTaskId(id);
+                    if (formErrors.taskId) setFormErrors((p) => ({ ...p, taskId: undefined }));
+                  }}
+                  label="Project & Task"
+                  required
+                />
+                <FormFieldError message={formErrors.taskId} />
+              </div>
 
-              <SearchableStaffSelect
-                label="Staff Member"
-                managers={users}
-                value={userId}
-                onChange={(id) => setUserId(id)}
-                placeholder="Search & select staff member..."
-                required
-              />
+              <div>
+                <SearchableStaffSelect
+                  label="Staff Member"
+                  managers={users}
+                  value={userId}
+                  onChange={(id) => {
+                    setUserId(id);
+                    if (formErrors.userId) setFormErrors((p) => ({ ...p, userId: undefined }));
+                  }}
+                  placeholder="Search & select staff member..."
+                  required
+                />
+                <FormFieldError message={formErrors.userId} />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Hours Spent</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Hours Spent <RequiredMark />
+                  </label>
                   <input
                     type="number"
                     step="0.5"
-                    required
+                    min="0.5"
+                    max="24"
                     value={hours}
-                    onChange={(e) => setHours(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                    aria-invalid={Boolean(formErrors.hours)}
+                    onChange={(e) => {
+                      setHours(e.target.value);
+                      if (formErrors.hours) setFormErrors((p) => ({ ...p, hours: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-medium ${
+                      formErrors.hours ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.hours} />
                 </div>
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Billing Rate (₹/hr)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Billing Rate (₹/hr) <RequiredMark />
+                  </label>
                   <input
                     type="number"
-                    required
+                    min="0"
                     value={hourlyRate}
-                    onChange={(e) => setHourlyRate(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                    aria-invalid={Boolean(formErrors.hourlyRate)}
+                    onChange={(e) => {
+                      setHourlyRate(e.target.value);
+                      if (formErrors.hourlyRate) setFormErrors((p) => ({ ...p, hourlyRate: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-medium ${
+                      formErrors.hourlyRate ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.hourlyRate} />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Work Description</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Work Description <RequiredMark />
+                </label>
                 <textarea
                   rows={2}
-                  required
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                  aria-invalid={Boolean(formErrors.description)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (formErrors.description) setFormErrors((p) => ({ ...p, description: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 ${
+                    formErrors.description ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.description} />
               </div>
 
               <div className="flex items-center gap-2 pt-1">

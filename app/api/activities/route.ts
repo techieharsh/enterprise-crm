@@ -8,8 +8,12 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { type, subject, description, organizationId, outcome, durationMinutes } = body;
 
-    if (!subject) {
-      return NextResponse.json({ error: 'Subject is required' }, { status: 400 });
+    if (!subject || !String(subject).trim() || String(subject).trim().length < 3) {
+      return NextResponse.json({ error: 'Subject is required (minimum 3 characters).' }, { status: 400 });
+    }
+    const mins = durationMinutes !== undefined && durationMinutes !== '' ? Number(durationMinutes) : 15;
+    if (Number.isNaN(mins) || mins < 1 || mins > 1440) {
+      return NextResponse.json({ error: 'Duration must be between 1 and 1440 minutes.' }, { status: 400 });
     }
 
     const activity = await prisma.activity.create({

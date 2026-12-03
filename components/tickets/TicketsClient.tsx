@@ -7,6 +7,8 @@ import { formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateTicketForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   LifeBuoy, 
   Plus, 
@@ -54,10 +56,13 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState('MEDIUM');
   const [category, setCategory] = useState('TECHNICAL');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'organizationId' | 'subject' | 'priority' | 'category' | 'description'>>({});
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orgId || !subject || !description) return;
+    const errs = validateTicketForm({ organizationId: orgId, subject, priority, category, description }, true);
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -335,31 +340,47 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-4 text-xs">
               {/* Searchable Client Dropdown */}
-              <SearchableClientSelect
-                label="Client Organization (Search 100+ Clients)"
-                clients={organizations}
-                value={orgId}
-                onChange={(id) => setOrgId(id)}
-                required
-              />
+              <div>
+                <SearchableClientSelect
+                  label="Client Organization (Search 100+ Clients)"
+                  clients={organizations}
+                  value={orgId}
+                  onChange={(id) => {
+                    setOrgId(id);
+                    if (formErrors.organizationId) setFormErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
+                  required
+                />
+                <FormFieldError message={formErrors.organizationId} />
+              </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Subject / Issue Summary</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Subject / Issue Summary <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
+                  aria-invalid={Boolean(formErrors.subject)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
+                  }}
                   placeholder="e.g. SSO Authentication callback error"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 focus:ring-amber-500/20"
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 ${
+                    formErrors.subject ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-amber-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.subject} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Priority</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Priority <RequiredMark />
+                  </label>
                   <select
                     value={priority}
                     onChange={(e) => setPriority(e.target.value)}
@@ -373,7 +394,9 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Category</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Category <RequiredMark />
+                  </label>
                   <select
                     value={category}
                     onChange={(e) => setCategory(e.target.value)}
@@ -388,15 +411,23 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Detailed Description</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Detailed Description <RequiredMark />
+                </label>
                 <textarea
                   rows={3}
-                  required
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
+                  aria-invalid={Boolean(formErrors.description)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (formErrors.description) setFormErrors((p) => ({ ...p, description: undefined }));
+                  }}
                   placeholder="Provide logs, error codes, or context..."
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 focus:ring-amber-500/20"
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium focus:ring-2 ${
+                    formErrors.description ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-amber-500/20'
+                  }`}
                 />
+                <FormFieldError message={formErrors.description} />
               </div>
 
               <div className="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">

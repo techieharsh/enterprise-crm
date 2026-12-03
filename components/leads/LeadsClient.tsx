@@ -7,6 +7,8 @@ import { formatCurrency, formatDate } from '@/lib/utils';
 import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Modal } from '@/components/ui/Modal';
+import { validateLeadForm, validateConvertLeadForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { LEAD_SOURCES, LEAD_SOURCE_LABELS, LEAD_STATUSES, LeadSource } from '@/lib/leads';
 import {
   Target,
@@ -105,6 +107,13 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
   const [convertValue, setConvertValue] = useState('0');
   const [convertDealType, setConvertDealType] = useState('HYBRID_RETAINER');
 
+  const [createErrors, setCreateErrors] = useState<FieldErrors<'title' | 'company' | 'contactName' | 'email' | 'phone' | 'source' | 'estimatedValue'>>({});
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
+  const [editErrors, setEditErrors] = useState<FieldErrors<'title' | 'company' | 'contactName' | 'email' | 'phone' | 'source' | 'status' | 'estimatedValue'>>({});
+  const [editServerError, setEditServerError] = useState<string | null>(null);
+  const [convertErrors, setConvertErrors] = useState<FieldErrors<'dealTitle' | 'organizationName' | 'value' | 'dealType'>>({});
+  const [convertServerError, setConvertServerError] = useState<string | null>(null);
+
   const showToast = (message: string, linkHref?: string, linkLabel?: string) => {
     setToast({ message, linkHref, linkLabel });
     setTimeout(() => setToast(null), 5000);
@@ -150,7 +159,18 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
   const handleCreateLead = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newCompany.trim() || !newContactName.trim() || !newEmail.trim()) return;
+    setCreateServerError(null);
+    const errs = validateLeadForm({
+      title: newTitle,
+      company: newCompany,
+      contactName: newContactName,
+      email: newEmail,
+      phone: newPhone,
+      source: newSource,
+      estimatedValue: newEstimatedValue,
+    });
+    setCreateErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -181,10 +201,12 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
       setNewSource('WEBSITE');
       setNewEstimatedValue('150000');
       setNewNotes('');
+      setCreateErrors({});
+      setCreateServerError(null);
       showToast(`Lead "${data.lead.title}" added.`);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating lead');
+      setCreateServerError(err.message || 'Error creating lead');
     } finally {
       setSubmitting(false);
     }
@@ -222,11 +244,29 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
     setEditStatus(lead.status);
     setEditEstimatedValue(String(lead.estimatedValue || 0));
     setEditNotes(lead.notes || '');
+    setEditErrors({});
+    setEditServerError(null);
   };
 
   const handleSaveEdit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingLead) return;
+    setEditServerError(null);
+    const errs = validateLeadForm(
+      {
+        title: editTitle,
+        company: editCompany,
+        contactName: editContactName,
+        email: editEmail,
+        phone: editPhone,
+        source: editSource,
+        status: editStatus,
+        estimatedValue: editEstimatedValue,
+      },
+      true
+    );
+    setEditErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -251,10 +291,12 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
       setLeads((prev) => prev.map((l) => (l.id === editingLead.id ? data.lead : l)));
       setEditingLead(null);
+      setEditErrors({});
+      setEditServerError(null);
       showToast(`Updated lead "${data.lead.title}".`);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error updating lead');
+      setEditServerError(err.message || 'Error updating lead');
     } finally {
       setSubmitting(false);
     }
@@ -266,11 +308,22 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
     setConvertOrgName(lead.company);
     setConvertValue(String(lead.estimatedValue || 0));
     setConvertDealType('HYBRID_RETAINER');
+    setConvertErrors({});
+    setConvertServerError(null);
   };
 
   const handleConvertLead = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!convertingLead) return;
+    setConvertServerError(null);
+    const errs = validateConvertLeadForm({
+      dealTitle: convertDealTitle,
+      organizationName: convertOrgName,
+      value: convertValue,
+      dealType: convertDealType,
+    });
+    setConvertErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -289,6 +342,8 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
       setLeads((prev) => prev.map((l) => (l.id === convertingLead.id ? data.lead : l)));
       setConvertingLead(null);
+      setConvertErrors({});
+      setConvertServerError(null);
       showToast(
         `Converted "${data.deal.title}" into Client Account "${data.organization.name}" & Deal!`,
         '/deals',
@@ -296,7 +351,7 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
       );
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error converting lead');
+      setConvertServerError(err.message || 'Error converting lead');
     } finally {
       setSubmitting(false);
     }
@@ -375,7 +430,11 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
           />
           <button
             type="button"
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => {
+              setCreateErrors({});
+              setCreateServerError(null);
+              setShowCreateModal(true);
+            }}
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 shadow-sm transition-all active:scale-[0.98] cursor-pointer"
           >
             <Plus className="w-4 h-4" />
@@ -683,62 +742,91 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               </button>
             </div>
 
-            <form onSubmit={handleCreateLead} className="p-5 sm:p-6 space-y-4">
+            <form noValidate onSubmit={handleCreateLead} className="p-5 sm:p-6 space-y-4">
+              {createServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold">
+                  {createServerError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Lead Title / Opportunity *
+                    Lead Title / Opportunity <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={newTitle}
-                    onChange={(e) => setNewTitle(e.target.value)}
+                    aria-invalid={Boolean(createErrors.title)}
+                    onChange={(e) => {
+                      setNewTitle(e.target.value);
+                      if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
+                    }}
                     placeholder="e.g. Enterprise Cloud Migration"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.title ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.title} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Company *
+                    Company <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={newCompany}
-                    onChange={(e) => setNewCompany(e.target.value)}
+                    aria-invalid={Boolean(createErrors.company)}
+                    onChange={(e) => {
+                      setNewCompany(e.target.value);
+                      if (createErrors.company) setCreateErrors((p) => ({ ...p, company: undefined }));
+                    }}
                     placeholder="e.g. Horizon Logistics"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.company ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.company} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Contact Name *
+                    Contact Name <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={newContactName}
-                    onChange={(e) => setNewContactName(e.target.value)}
+                    aria-invalid={Boolean(createErrors.contactName)}
+                    onChange={(e) => {
+                      setNewContactName(e.target.value);
+                      if (createErrors.contactName) setCreateErrors((p) => ({ ...p, contactName: undefined }));
+                    }}
                     placeholder="e.g. Vikram Mehta"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.contactName ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.contactName} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Email *
+                    Email <RequiredMark />
                   </label>
                   <input
                     type="email"
-                    required
                     value={newEmail}
-                    onChange={(e) => setNewEmail(e.target.value)}
+                    aria-invalid={Boolean(createErrors.email)}
+                    onChange={(e) => {
+                      setNewEmail(e.target.value);
+                      if (createErrors.email) setCreateErrors((p) => ({ ...p, email: undefined }));
+                    }}
                     placeholder="vikram@horizonlogistics.com"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.email ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.email} />
                 </div>
 
                 <div>
@@ -748,15 +836,22 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                   <input
                     type="text"
                     value={newPhone}
-                    onChange={(e) => setNewPhone(e.target.value)}
+                    aria-invalid={Boolean(createErrors.phone)}
+                    onChange={(e) => {
+                      setNewPhone(e.target.value);
+                      if (createErrors.phone) setCreateErrors((p) => ({ ...p, phone: undefined }));
+                    }}
                     placeholder="+91 98201 12345"
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.phone ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.phone} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Lead Source
+                    Lead Source <RequiredMark />
                   </label>
                   <select
                     value={newSource}
@@ -773,15 +868,22 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Estimated Value (INR)
+                    Estimated Value (INR) <RequiredMark />
                   </label>
                   <input
                     type="number"
                     min="0"
                     value={newEstimatedValue}
-                    onChange={(e) => setNewEstimatedValue(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:bg-white"
+                    aria-invalid={Boolean(createErrors.estimatedValue)}
+                    onChange={(e) => {
+                      setNewEstimatedValue(e.target.value);
+                      if (createErrors.estimatedValue) setCreateErrors((p) => ({ ...p, estimatedValue: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl focus:outline-none focus:ring-2 focus:bg-white ${
+                      createErrors.estimatedValue ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.estimatedValue} />
                 </div>
 
                 <div className="sm:col-span-2">
@@ -841,58 +943,87 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEdit} className="p-5 sm:p-6 space-y-4">
+            <form noValidate onSubmit={handleSaveEdit} className="p-5 sm:p-6 space-y-4">
+              {editServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold">
+                  {editServerError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Lead Title *
+                    Lead Title <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={editTitle}
-                    onChange={(e) => setEditTitle(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.title)}
+                    onChange={(e) => {
+                      setEditTitle(e.target.value);
+                      if (editErrors.title) setEditErrors((p) => ({ ...p, title: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.title ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.title} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Company *
+                    Company <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={editCompany}
-                    onChange={(e) => setEditCompany(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.company)}
+                    onChange={(e) => {
+                      setEditCompany(e.target.value);
+                      if (editErrors.company) setEditErrors((p) => ({ ...p, company: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.company ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.company} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Contact Name *
+                    Contact Name <RequiredMark />
                   </label>
                   <input
                     type="text"
-                    required
                     value={editContactName}
-                    onChange={(e) => setEditContactName(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.contactName)}
+                    onChange={(e) => {
+                      setEditContactName(e.target.value);
+                      if (editErrors.contactName) setEditErrors((p) => ({ ...p, contactName: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.contactName ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.contactName} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Email *
+                    Email <RequiredMark />
                   </label>
                   <input
                     type="email"
-                    required
                     value={editEmail}
-                    onChange={(e) => setEditEmail(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.email)}
+                    onChange={(e) => {
+                      setEditEmail(e.target.value);
+                      if (editErrors.email) setEditErrors((p) => ({ ...p, email: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.email ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.email} />
                 </div>
 
                 <div>
@@ -902,14 +1033,21 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
                   <input
                     type="text"
                     value={editPhone}
-                    onChange={(e) => setEditPhone(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.phone)}
+                    onChange={(e) => {
+                      setEditPhone(e.target.value);
+                      if (editErrors.phone) setEditErrors((p) => ({ ...p, phone: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.phone ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.phone} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Source
+                    Source <RequiredMark />
                   </label>
                   <select
                     value={editSource}
@@ -926,7 +1064,7 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Status
+                    Status <RequiredMark />
                   </label>
                   <select
                     value={editStatus}
@@ -944,15 +1082,22 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
                 <div className="sm:col-span-2">
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Estimated Value (INR)
+                    Estimated Value (INR) <RequiredMark />
                   </label>
                   <input
                     type="number"
                     min="0"
                     value={editEstimatedValue}
-                    onChange={(e) => setEditEstimatedValue(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(editErrors.estimatedValue)}
+                    onChange={(e) => {
+                      setEditEstimatedValue(e.target.value);
+                      if (editErrors.estimatedValue) setEditErrors((p) => ({ ...p, estimatedValue: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      editErrors.estimatedValue ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.estimatedValue} />
                 </div>
 
                 <div className="sm:col-span-2">
@@ -1013,7 +1158,12 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
               </button>
             </div>
 
-            <form onSubmit={handleConvertLead} className="p-5 sm:p-6 space-y-4">
+            <form noValidate onSubmit={handleConvertLead} className="p-5 sm:p-6 space-y-4">
+              {convertServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-xs text-red-700 font-semibold">
+                  {convertServerError}
+                </div>
+              )}
               <p className="text-xs text-slate-500">
                 This creates or links a Client Organization &amp; Contact and opens a new Deal in the{' '}
                 <span className="font-semibold text-slate-700">Lead Qualified</span> pipeline stage.
@@ -1021,47 +1171,66 @@ export function LeadsClient({ initialLeads }: LeadsClientProps) {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Deal Title *
+                  Deal Title <RequiredMark />
                 </label>
                 <input
                   type="text"
-                  required
                   value={convertDealTitle}
-                  onChange={(e) => setConvertDealTitle(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                  aria-invalid={Boolean(convertErrors.dealTitle)}
+                  onChange={(e) => {
+                    setConvertDealTitle(e.target.value);
+                    if (convertErrors.dealTitle) setConvertErrors((p) => ({ ...p, dealTitle: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                    convertErrors.dealTitle ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={convertErrors.dealTitle} />
               </div>
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                  Client Organization *
+                  Client Organization <RequiredMark />
                 </label>
                 <input
                   type="text"
-                  required
                   value={convertOrgName}
-                  onChange={(e) => setConvertOrgName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                  aria-invalid={Boolean(convertErrors.organizationName)}
+                  onChange={(e) => {
+                    setConvertOrgName(e.target.value);
+                    if (convertErrors.organizationName) setConvertErrors((p) => ({ ...p, organizationName: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                    convertErrors.organizationName ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={convertErrors.organizationName} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Deal Value (INR)
+                    Deal Value (INR) <RequiredMark />
                   </label>
                   <input
                     type="number"
                     min="0"
                     value={convertValue}
-                    onChange={(e) => setConvertValue(e.target.value)}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl"
+                    aria-invalid={Boolean(convertErrors.value)}
+                    onChange={(e) => {
+                      setConvertValue(e.target.value);
+                      if (convertErrors.value) setConvertErrors((p) => ({ ...p, value: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 text-xs bg-slate-50 border rounded-xl ${
+                      convertErrors.value ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={convertErrors.value} />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-700 uppercase mb-1">
-                    Deal Type
+                    Deal Type <RequiredMark />
                   </label>
                   <select
                     value={convertDealType}

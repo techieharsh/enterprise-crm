@@ -7,6 +7,8 @@ import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/expo
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateInvoiceForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   CreditCard, 
   Plus, 
@@ -58,10 +60,15 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
   const [description, setDescription] = useState('Monthly Retainer & Enterprise SLA');
   const [amount, setAmount] = useState('15000');
   const [frequency, setFrequency] = useState('MONTHLY');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'organizationId' | 'description' | 'amount' | 'frequency'>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!orgId || !amount) return;
+    setServerError(null);
+    const errs = validateInvoiceForm({ organizationId: orgId, description, amount, frequency });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -70,7 +77,7 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           organizationId: orgId,
-          description,
+          description: description.trim(),
           amount: parseFloat(amount) || 0,
           recurringFrequency: frequency,
         }),
@@ -81,11 +88,13 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
 
       setInvoices((prev) => [data.invoice, ...prev]);
       setShowModal(false);
+      setFormErrors({});
+      setServerError(null);
       setToast(`Generated invoice ${data.invoice.invoiceNumber}!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating invoice');
+      setServerError(err.message || 'Error creating invoice');
     } finally {
       setSubmitting(false);
     }
@@ -198,7 +207,11 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
             rows={invoices}
           />
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => {
+              setFormErrors({});
+              setServerError(null);
+              setShowModal(true);
+            }}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-emerald hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
           >
             <Plus className="w-4 h-4" />
@@ -347,41 +360,74 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-4 text-xs">
+              {serverError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {serverError}
+                </div>
+              )}
               {/* Searchable Client Dropdown */}
-              <SearchableClientSelect
-                label="Client Organization (Search 100+ Clients)"
-                clients={organizations}
-                value={orgId}
-                onChange={(id) => setOrgId(id)}
-                required
-              />
+              <div>
+                <SearchableClientSelect
+                  label="Client Organization (Search 100+ Clients)"
+                  clients={organizations}
+                  value={orgId}
+                  onChange={(id) => {
+                    setOrgId(id);
+                    if (formErrors.organizationId) setFormErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
+                  required
+                />
+                <FormFieldError message={formErrors.organizationId} />
+              </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Invoice Description</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Invoice Description
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium"
+                  aria-invalid={Boolean(formErrors.description)}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    if (formErrors.description) setFormErrors((p) => ({ ...p, description: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-medium ${
+                    formErrors.description ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={formErrors.description} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Subtotal Amount (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Subtotal Amount (₹)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
-                    required
+                    min="1"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(formErrors.amount)}
+                    onChange={(e) => {
+                      setAmount(e.target.value);
+                      if (formErrors.amount) setFormErrors((p) => ({ ...p, amount: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      formErrors.amount ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.amount} />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Billing Frequency</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Billing Frequency
+                    <RequiredMark />
+                  </label>
                   <select
                     value={frequency}
                     onChange={(e) => setFrequency(e.target.value)}

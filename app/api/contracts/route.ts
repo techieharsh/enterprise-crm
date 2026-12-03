@@ -39,8 +39,12 @@ export async function POST(req: NextRequest) {
       dealId 
     } = body;
 
-    if (!organizationId || !title) {
-      return NextResponse.json({ error: 'Organization and title are required' }, { status: 400 });
+    if (!organizationId || !title || !String(title).trim() || String(title).trim().length < 3) {
+      return NextResponse.json({ error: 'Organization and document title (minimum 3 characters) are required.' }, { status: 400 });
+    }
+    const numValue = value !== undefined && value !== '' ? Number(value) : 0;
+    if (Number.isNaN(numValue) || numValue < 0) {
+      return NextResponse.json({ error: 'Document value cannot be negative.' }, { status: 400 });
     }
 
     const docType = contractType || 'PROPOSAL';
@@ -94,6 +98,9 @@ export async function PATCH(req: NextRequest) {
     if (!id) return NextResponse.json({ error: 'Document id required' }, { status: 400 });
 
     if (action === 'SIGN') {
+      if (!signerName || !String(signerName).trim() || String(signerName).trim().length < 2) {
+        return NextResponse.json({ error: 'Signer legal name is required (minimum 2 characters).' }, { status: 400 });
+      }
       const now = new Date();
       // Generate SHA-256 certificate verification hash
       const hashPayload = `${id}:${signerName || session.name}:${now.toISOString()}:ENTERPRISE_CRM_SIG`;

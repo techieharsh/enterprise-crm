@@ -8,6 +8,8 @@ import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/expo
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateCreateDealForm, validateEditDealForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   KanbanSquare, 
   Plus, 
@@ -89,6 +91,8 @@ export function DealsKanbanClient({
   const [newStageId, setNewStageId] = useState(stages[0]?.id || '');
   const [newValue, setNewValue] = useState('50000');
   const [newType, setNewType] = useState('HYBRID_RETAINER');
+  const [createErrors, setCreateErrors] = useState<FieldErrors<'title' | 'organizationId' | 'stageId' | 'value' | 'dealType'>>({});
+  const [createServerError, setCreateServerError] = useState<string | null>(null);
 
   // Edit Form State
   const [editTitle, setEditTitle] = useState('');
@@ -96,10 +100,21 @@ export function DealsKanbanClient({
   const [editStageId, setEditStageId] = useState('');
   const [editType, setEditType] = useState('HYBRID_RETAINER');
   const [editCloseDate, setEditCloseDate] = useState('');
+  const [editErrors, setEditErrors] = useState<FieldErrors<'title' | 'value' | 'stageId' | 'dealType'>>({});
+  const [editServerError, setEditServerError] = useState<string | null>(null);
 
   const handleCreateDeal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim() || !newOrgId || !newStageId) return;
+    setCreateServerError(null);
+    const errs = validateCreateDealForm({
+      title: newTitle,
+      organizationId: newOrgId,
+      stageId: newStageId,
+      value: newValue,
+      dealType: newType,
+    });
+    setCreateErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -122,11 +137,13 @@ export function DealsKanbanClient({
       setDeals((prev) => [data.deal, ...prev]);
       setShowCreateModal(false);
       setNewTitle('');
+      setCreateErrors({});
+      setCreateServerError(null);
       setToast(`Created deal "${data.deal.title}" with accurate initial payment value!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error creating deal');
+      setCreateServerError(err.message || 'Error creating deal');
     } finally {
       setSubmitting(false);
     }
@@ -143,11 +160,22 @@ export function DealsKanbanClient({
         ? new Date(deal.expectedCloseDate).toISOString().split('T')[0]
         : ''
     );
+    setEditErrors({});
+    setEditServerError(null);
   };
 
   const handleUpdateDeal = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!editingDeal || !editTitle.trim()) return;
+    if (!editingDeal) return;
+    setEditServerError(null);
+    const errs = validateEditDealForm({
+      title: editTitle,
+      value: editValue,
+      stageId: editStageId,
+      dealType: editType,
+    });
+    setEditErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -173,11 +201,13 @@ export function DealsKanbanClient({
       );
 
       setEditingDeal(null);
+      setEditErrors({});
+      setEditServerError(null);
       setToast(`Updated payment details & stage for "${editTitle}"!`);
       setTimeout(() => setToast(null), 4000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error updating deal');
+      setEditServerError(err.message || 'Error updating deal');
     } finally {
       setSubmitting(false);
     }
@@ -321,7 +351,11 @@ export function DealsKanbanClient({
             rows={filteredDeals}
           />
           <button
-            onClick={() => setShowCreateModal(true)}
+            onClick={() => {
+              setCreateErrors({});
+              setCreateServerError(null);
+              setShowCreateModal(true);
+            }}
             className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
           >
             <Plus className="w-4 h-4" />
@@ -599,31 +633,54 @@ export function DealsKanbanClient({
               </button>
             </div>
 
-            <form onSubmit={handleCreateDeal} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleCreateDeal} className="space-y-4 text-xs">
+              {createServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {createServerError}
+                </div>
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Deal Title</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Deal Title
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={newTitle}
-                  onChange={(e) => setNewTitle(e.target.value)}
+                  aria-invalid={Boolean(createErrors.title)}
+                  onChange={(e) => {
+                    setNewTitle(e.target.value);
+                    if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
+                  }}
                   placeholder="e.g. Enterprise Cloud Migration Retainer"
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-medium"
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-medium ${
+                    createErrors.title ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={createErrors.title} />
               </div>
 
               {/* Searchable Client Dropdown */}
-              <SearchableClientSelect
-                label="Client Organization (Search 100+ Clients)"
-                clients={organizations}
-                value={newOrgId}
-                onChange={(id) => setNewOrgId(id)}
-                required
-              />
+              <div>
+                <SearchableClientSelect
+                  label="Client Organization (Search 100+ Clients)"
+                  clients={organizations}
+                  value={newOrgId}
+                  onChange={(id) => {
+                    setNewOrgId(id);
+                    if (createErrors.organizationId) setCreateErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
+                  required
+                />
+                <FormFieldError message={createErrors.organizationId} />
+              </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Pipeline Stage</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Pipeline Stage
+                    <RequiredMark />
+                  </label>
                   <select
                     value={newStageId}
                     onChange={(e) => setNewStageId(e.target.value)}
@@ -635,22 +692,36 @@ export function DealsKanbanClient({
                       </option>
                     ))}
                   </select>
+                  <FormFieldError message={createErrors.stageId} />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Deal / Payment Value (₹)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Deal / Payment Value (₹)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
-                    required
+                    min="1"
                     value={newValue}
-                    onChange={(e) => setNewValue(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold"
+                    aria-invalid={Boolean(createErrors.value)}
+                    onChange={(e) => {
+                      setNewValue(e.target.value);
+                      if (createErrors.value) setCreateErrors((p) => ({ ...p, value: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-bold ${
+                      createErrors.value ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={createErrors.value} />
                 </div>
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Commercial Deal Type</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Commercial Deal Type
+                  <RequiredMark />
+                </label>
                 <select
                   value={newType}
                   onChange={(e) => setNewType(e.target.value)}
@@ -714,30 +785,52 @@ export function DealsKanbanClient({
               </button>
             </div>
 
-            <form onSubmit={handleUpdateDeal} className="space-y-4 text-xs">
+            <form noValidate onSubmit={handleUpdateDeal} className="space-y-4 text-xs">
+              {editServerError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {editServerError}
+                </div>
+              )}
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Deal Title</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Deal Title
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
                   value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 font-bold"
+                  aria-invalid={Boolean(editErrors.title)}
+                  onChange={(e) => {
+                    setEditTitle(e.target.value);
+                    if (editErrors.title) setEditErrors((p) => ({ ...p, title: undefined }));
+                  }}
+                  className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 font-bold ${
+                    editErrors.title ? 'border-red-400 focus:ring-red-500/20' : 'border-slate-200 focus:ring-blue-500/20'
+                  }`}
                 />
+                <FormFieldError message={editErrors.title} />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block font-bold text-slate-700 mb-1">
                     Contract / Payment Amount (₹)
+                    <RequiredMark />
                   </label>
                   <input
                     type="number"
-                    required
+                    min="0"
                     value={editValue}
-                    onChange={(e) => setEditValue(e.target.value)}
-                    className="w-full px-3.5 py-2.5 border border-slate-200 rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-black text-sm"
+                    aria-invalid={Boolean(editErrors.value)}
+                    onChange={(e) => {
+                      setEditValue(e.target.value);
+                      if (editErrors.value) setEditErrors((p) => ({ ...p, value: undefined }));
+                    }}
+                    className={`w-full px-3.5 py-2.5 border rounded-xl text-slate-800 bg-slate-50 focus:bg-white font-black text-sm ${
+                      editErrors.value ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={editErrors.value} />
                   <span className="text-[10px] text-slate-400 mt-0.5 block">
                     Syncs to invoices upon Closed Won
                   </span>

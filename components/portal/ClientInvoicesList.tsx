@@ -8,6 +8,8 @@ import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { CreditCard, CheckCircle2, ShieldCheck, X, Loader2, Lock, FileText, Printer, Download } from 'lucide-react';
 import { InvoiceDocumentModal, InvoiceDocument } from '@/components/invoices/InvoiceDocumentModal';
 import { Modal } from '@/components/ui/Modal';
+import { validateStripePaymentForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 
 interface Invoice {
   id: string;
@@ -31,6 +33,11 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
   const [submitting, setSubmitting] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [viewingInvoice, setViewingInvoice] = useState<InvoiceDocument | null>(null);
+  const [cardholderName, setCardholderName] = useState('John Smith (Apex Technologies)');
+  const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
+  const [cardExpiry, setCardExpiry] = useState('12/28');
+  const [cardCvc, setCardCvc] = useState('888');
+  const [payErrors, setPayErrors] = useState<FieldErrors<'cardholderName' | 'cardNumber' | 'cardExpiry' | 'cardCvc'>>({});
 
   React.useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -48,6 +55,9 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
   const handlePay = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!payingInvoice) return;
+    const errs = validateStripePaymentForm({ cardholderName, cardNumber, cardExpiry, cardCvc });
+    setPayErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -231,7 +241,10 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
 
                       {inv.status !== 'PAID' ? (
                         <button
-                          onClick={() => setPayingInvoice(inv)}
+                          onClick={() => {
+                            setPayErrors({});
+                            setPayingInvoice(inv);
+                          }}
                           className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3.5 py-1.5 rounded-lg shadow-xs transition-all cursor-pointer"
                         >
                           Pay with Card / ACH
@@ -300,42 +313,91 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
               <div className="text-[10px] text-slate-400 mt-0.5">Payable to Enterprise Service Co.</div>
             </div>
 
-            <form onSubmit={handlePay} className="space-y-3 text-xs">
+            <form noValidate onSubmit={handlePay} className="space-y-3 text-xs">
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Cardholder Name</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Cardholder Name
+                  <RequiredMark />
+                </label>
                 <input
                   type="text"
-                  required
-                  defaultValue="John Smith (Apex Technologies)"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-white"
+                  value={cardholderName}
+                  aria-invalid={Boolean(payErrors.cardholderName)}
+                  onChange={(e) => {
+                    setCardholderName(e.target.value);
+                    if (payErrors.cardholderName) setPayErrors((p) => ({ ...p, cardholderName: undefined }));
+                  }}
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-white ${
+                    payErrors.cardholderName ? 'border-red-400' : 'border-slate-200'
+                  }`}
                 />
+                <FormFieldError message={payErrors.cardholderName} />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Card Details</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Card Details
+                  <RequiredMark />
+                </label>
                 <div className="relative">
                   <input
                     type="text"
-                    defaultValue="4242 •••• •••• 4242"
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 font-mono bg-white"
+                    value={cardNumber}
+                    aria-invalid={Boolean(payErrors.cardNumber)}
+                    onChange={(e) => {
+                      setCardNumber(e.target.value);
+                      if (payErrors.cardNumber) setPayErrors((p) => ({ ...p, cardNumber: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-lg text-slate-800 font-mono bg-white ${
+                      payErrors.cardNumber ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
                   <Lock className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-1/2 -translate-y-1/2" />
                 </div>
+                <FormFieldError message={payErrors.cardNumber} />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  defaultValue="12/28"
-                  placeholder="MM/YY"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 font-mono bg-white"
-                />
-                <input
-                  type="text"
-                  defaultValue="888"
-                  placeholder="CVC"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 font-mono bg-white"
-                />
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Expiry (MM/YY)
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    value={cardExpiry}
+                    placeholder="MM/YY"
+                    aria-invalid={Boolean(payErrors.cardExpiry)}
+                    onChange={(e) => {
+                      setCardExpiry(e.target.value);
+                      if (payErrors.cardExpiry) setPayErrors((p) => ({ ...p, cardExpiry: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-lg text-slate-800 font-mono bg-white ${
+                      payErrors.cardExpiry ? 'border-red-400' : 'border-slate-200'
+                    }`}
+                  />
+                  <FormFieldError message={payErrors.cardExpiry} />
+                </div>
+                <div>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    CVC
+                    <RequiredMark />
+                  </label>
+                  <input
+                    type="text"
+                    value={cardCvc}
+                    placeholder="CVC"
+                    aria-invalid={Boolean(payErrors.cardCvc)}
+                    onChange={(e) => {
+                      setCardCvc(e.target.value);
+                      if (payErrors.cardCvc) setPayErrors((p) => ({ ...p, cardCvc: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-lg text-slate-800 font-mono bg-white ${
+                      payErrors.cardCvc ? 'border-red-400' : 'border-slate-200'
+                    }`}
+                  />
+                  <FormFieldError message={payErrors.cardCvc} />
+                </div>
               </div>
 
               <div className="pt-2 flex items-center justify-end gap-2">

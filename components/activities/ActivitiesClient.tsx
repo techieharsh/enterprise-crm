@@ -7,6 +7,8 @@ import { formatExportDate, ExportColumn } from '@/lib/export';
 import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { Modal } from '@/components/ui/Modal';
+import { validateActivityForm, hasErrors, FieldErrors } from '@/lib/validation';
+import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
 import { 
   PhoneCall, 
   Plus, 
@@ -50,10 +52,15 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
   const [outcome, setOutcome] = useState('Meeting Scheduled');
   const [duration, setDuration] = useState('20');
   const [description, setDescription] = useState('');
+  const [formErrors, setFormErrors] = useState<FieldErrors<'type' | 'duration' | 'organizationId' | 'subject' | 'outcome'>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!subject) return;
+    setServerError(null);
+    const errs = validateActivityForm({ type, duration, organizationId: orgId, subject, outcome });
+    setFormErrors(errs);
+    if (hasErrors(errs)) return;
 
     setSubmitting(true);
     try {
@@ -77,11 +84,13 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
       setShowModal(false);
       setSubject('');
       setDescription('');
+      setFormErrors({});
+      setServerError(null);
       setToast('Communication touchpoint logged!');
       setTimeout(() => setToast(null), 3000);
       router.refresh();
     } catch (err: any) {
-      alert(err.message || 'Error logging activity');
+      setServerError(err.message || 'Error logging activity');
     } finally {
       setSubmitting(false);
     }
@@ -149,7 +158,11 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
             rows={activities}
           />
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => {
+              setFormErrors({});
+              setServerError(null);
+              setShowModal(true);
+            }}
             className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer w-fit"
           >
             <Plus className="w-4 h-4" />
@@ -232,10 +245,18 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
               </button>
             </div>
 
-            <form onSubmit={handleCreate} className="space-y-3 text-xs">
+            <form noValidate onSubmit={handleCreate} className="space-y-3 text-xs">
+              {serverError && (
+                <div role="alert" className="p-3 bg-red-50 border border-red-200 rounded-xl text-red-700 font-semibold">
+                  {serverError}
+                </div>
+              )}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Channel Type</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Channel Type
+                    <RequiredMark />
+                  </label>
                   <select
                     value={type}
                     onChange={(e) => setType(e.target.value)}
@@ -247,41 +268,73 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
                     <option value="WHATSAPP">WhatsApp Message</option>
                     <option value="NOTE">Internal Note</option>
                   </select>
+                  <FormFieldError message={formErrors.type} />
                 </div>
 
                 <div>
-                  <label className="block font-bold text-slate-700 mb-1">Duration (Mins)</label>
+                  <label className="block font-bold text-slate-700 mb-1">
+                    Duration (Mins)
+                    <RequiredMark />
+                  </label>
                   <input
                     type="number"
+                    min="1"
+                    max="1440"
                     value={duration}
-                    onChange={(e) => setDuration(e.target.value)}
-                    className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
+                    aria-invalid={Boolean(formErrors.duration)}
+                    onChange={(e) => {
+                      setDuration(e.target.value);
+                      if (formErrors.duration) setFormErrors((p) => ({ ...p, duration: undefined }));
+                    }}
+                    className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white ${
+                      formErrors.duration ? 'border-red-400' : 'border-slate-200'
+                    }`}
                   />
+                  <FormFieldError message={formErrors.duration} />
                 </div>
               </div>
 
               {/* Searchable Client Dropdown */}
-              <SearchableClientSelect
-                label="Client Organization (Search 100+ Clients)"
-                clients={organizations}
-                value={orgId}
-                onChange={(id) => setOrgId(id)}
-              />
-
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Subject</label>
-                <input
-                  type="text"
+                <SearchableClientSelect
+                  label="Client Organization (Search 100+ Clients)"
+                  clients={organizations}
+                  value={orgId}
+                  onChange={(id) => {
+                    setOrgId(id);
+                    if (formErrors.organizationId) setFormErrors((p) => ({ ...p, organizationId: undefined }));
+                  }}
                   required
-                  value={subject}
-                  onChange={(e) => setSubject(e.target.value)}
-                  placeholder="e.g. Q4 Executive Contract Review Call"
-                  className="w-full px-3 py-2 border border-slate-200 rounded-lg text-slate-800 bg-slate-50 focus:bg-white"
                 />
+                <FormFieldError message={formErrors.organizationId} />
               </div>
 
               <div>
-                <label className="block font-bold text-slate-700 mb-1">Call Outcome</label>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Subject
+                  <RequiredMark />
+                </label>
+                <input
+                  type="text"
+                  value={subject}
+                  aria-invalid={Boolean(formErrors.subject)}
+                  onChange={(e) => {
+                    setSubject(e.target.value);
+                    if (formErrors.subject) setFormErrors((p) => ({ ...p, subject: undefined }));
+                  }}
+                  placeholder="e.g. Q4 Executive Contract Review Call"
+                  className={`w-full px-3 py-2 border rounded-lg text-slate-800 bg-slate-50 focus:bg-white ${
+                    formErrors.subject ? 'border-red-400' : 'border-slate-200'
+                  }`}
+                />
+                <FormFieldError message={formErrors.subject} />
+              </div>
+
+              <div>
+                <label className="block font-bold text-slate-700 mb-1">
+                  Call Outcome
+                  <RequiredMark />
+                </label>
                 <select
                   value={outcome}
                   onChange={(e) => setOutcome(e.target.value)}
@@ -293,6 +346,7 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
                   <option value="Left Voicemail">Left Voicemail</option>
                   <option value="Follow-Up Scheduled">Follow-Up Scheduled</option>
                 </select>
+                <FormFieldError message={formErrors.outcome} />
               </div>
 
               <div>
