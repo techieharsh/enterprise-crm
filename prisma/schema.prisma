@@ -1,6 +1,6 @@
 datasource db {
-  provider = "sqlite"
-  url      = "file:./dev.db"
+  provider = "mysql"
+  url      = env("DATABASE_URL")
 }
 
 generator client {
@@ -16,7 +16,7 @@ model User {
   email         String    @unique
   name          String
   password      String?   @default("demo123")
-  avatarUrl     String?
+  avatarUrl     String?   @db.Text
   role          String    @default("SALES_REP") // SUPER_ADMIN, SALES_MANAGER, SALES_REP, PROJECT_MANAGER, SUPPORT_AGENT, FINANCE_ADMIN, CLIENT_USER
   department    String?   // Sales, Delivery, Support, Finance, Executive
   title         String?
@@ -85,9 +85,9 @@ model Organization {
   tier             String   @default("TIER_2_MIDMARKET") // TIER_1_ENTERPRISE, TIER_2_MIDMARKET, TIER_3_STARTUP
   status           String   @default("ACTIVE") // ACTIVE, PROSPECT, CHURNED, ON_HOLD
   annualRevenue    Float?
-  website          String?
+  website          String?  @db.Text
   phone            String?
-  address          String?
+  address          String?  @db.Text
   city             String?
   country          String?
   accountManagerId String?
@@ -116,7 +116,7 @@ model Contact {
   phone          String?
   jobTitle       String?
   isPrimary      Boolean      @default(false)
-  linkedinUrl    String?
+  linkedinUrl    String?      @db.Text
   status         String       @default("ACTIVE")
 
   deals          Deal[]
@@ -144,7 +144,7 @@ model Lead {
   estimatedValue Float     @default(0)
   assignedToId   String?
   assignedTo     User?     @relation("LeadAssignee", fields: [assignedToId], references: [id])
-  notes          String?
+  notes          String?   @db.Text
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 }
@@ -174,7 +174,7 @@ model Deal {
   closedAt          DateTime?
   status            String         @default("OPEN") // OPEN, WON, LOST
   dealType          String         @default("HYBRID_RETAINER") // SAAS_SUBSCRIPTION, SERVICE_PROJECT, HYBRID_RETAINER
-  lostReason        String?
+  lostReason        String?        @db.Text
   assignedToId      String?
   assignedTo        User?          @relation("DealAssignee", fields: [assignedToId], references: [id])
 
@@ -195,11 +195,11 @@ model Activity {
   id              String        @id @default(cuid())
   type            String        // EMAIL, CALL, MEETING, NOTE, WHATSAPP, TASK
   subject         String
-  description     String?
+  description     String?       @db.Text
   scheduledAt     DateTime?
   completedAt     DateTime?
   durationMinutes Int?
-  outcome         String?
+  outcome         String?       @db.Text
   
   createdById     String
   creator         User          @relation("ActivityCreator", fields: [createdById], references: [id])
@@ -269,7 +269,7 @@ model Task {
   milestoneId    String?
   milestone      Milestone?   @relation(fields: [milestoneId], references: [id])
   title          String
-  description    String?
+  description    String?      @db.Text
   assignedToId   String?
   assignedTo     User?        @relation("TaskAssignee", fields: [assignedToId], references: [id])
   status         String       @default("TODO") // TODO, IN_PROGRESS, IN_REVIEW, DONE
@@ -292,7 +292,7 @@ model TimeEntry {
   date        DateTime @default(now())
   billable    Boolean  @default(true)
   hourlyRate  Float    @default(100)
-  description String?
+  description String?  @db.Text
   status      String   @default("APPROVED") // PENDING, APPROVED, BILLED
   createdAt   DateTime @default(now())
 }
@@ -311,7 +311,7 @@ model Ticket {
   assignedToId     String?
   assignedTo       User?           @relation("TicketAssignee", fields: [assignedToId], references: [id])
   subject          String
-  description      String
+  description      String          @db.Text
   priority         String          @default("MEDIUM") // LOW, MEDIUM, HIGH, CRITICAL
   status           String          @default("OPEN") // OPEN, IN_PROGRESS, WAITING_CLIENT, RESOLVED, CLOSED
   category         String          @default("TECHNICAL") // TECHNICAL, BILLING, FEATURE_REQUEST, GENERAL
@@ -335,7 +335,7 @@ model TicketMessage {
   sender      User?    @relation(fields: [senderId], references: [id])
   senderType  String   @default("INTERNAL_STAFF") // INTERNAL_STAFF, CLIENT
   senderName  String?
-  message     String
+  message     String   @db.Text
   isPrivate   Boolean  @default(false)
   createdAt   DateTime @default(now())
 }
@@ -362,8 +362,8 @@ model Invoice {
   totalAmount        Float         @default(0)
   currency           String        @default("INR")
   recurringFrequency String        @default("MONTHLY") // NONE, MONTHLY, QUARTERLY, ANNUAL
-  notes              String?
-  terms              String?
+  notes              String?       @db.Text
+  terms              String?       @db.Text
 
   items              InvoiceItem[]
   payments           Payment[]
@@ -376,7 +376,7 @@ model InvoiceItem {
   id          String   @id @default(cuid())
   invoiceId   String
   invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
-  description String
+  description String   @db.Text
   quantity    Float    @default(1)
   unitPrice   Float    @default(0)
   amount      Float    @default(0)
@@ -411,11 +411,11 @@ model Contract {
   value          Float        @default(0)
   effectiveDate  DateTime?
   expiryDate     DateTime?
-  content        String?
+  content        String?      @db.LongText
   signedAt       DateTime?
   signedByName   String?
   signerEmail    String?
-  signatureDataUrl String?
+  signatureDataUrl String?    @db.LongText
   certificateHash String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
@@ -448,8 +448,8 @@ model DripStep {
   campaign     Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
   stepNumber   Int
   delayDays    Int      @default(0)
-  subject      String
-  bodyTemplate String
+  subject      String   @db.Text
+  bodyTemplate String   @db.LongText
 }
 
 // -----------------------------------------------------------------------------
@@ -460,9 +460,9 @@ model WorkflowRule {
   id            String   @id @default(cuid())
   name          String
   triggerEvent  String   // DEAL_WON, INVOICE_OVERDUE, TICKET_CREATED, LEAD_INGESTED
-  conditionJson String?  // JSON stringified filters
+  conditionJson String?  @db.Text // JSON stringified filters
   actionType    String   // SEND_EMAIL, CREATE_PROJECT, ASSIGN_REP, NOTIFY_SLACK
-  actionPayload String?  // JSON stringified configuration
+  actionPayload String?  @db.Text // JSON stringified configuration
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
@@ -478,7 +478,7 @@ model CustomField {
   name       String
   key        String   @unique
   fieldType  String   @default("TEXT") // TEXT, NUMBER, BOOLEAN, DROPDOWN, DATE
-  options    String?  // Comma-separated or JSON string for dropdown options
+  options    String?  @db.Text // Comma-separated or JSON string for dropdown options
   isRequired Boolean  @default(false)
   createdAt  DateTime @default(now())
 }
@@ -494,7 +494,7 @@ model AuditLog {
   entityType     String   // DEAL, INVOICE, TICKET, PROJECT, USER, CLIENT_PORTAL
   entityId       String
   action         String   // CREATE, UPDATE, DELETE, LOGIN, STATUS_CHANGE
-  details        String?
+  details        String?  @db.Text
   ipAddress      String?
   createdAt      DateTime @default(now())
 }
