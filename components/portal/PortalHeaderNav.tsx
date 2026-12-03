@@ -16,6 +16,7 @@ import {
   KeyRound
 } from 'lucide-react';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { ThemeColorPicker } from '@/components/theme/ThemeColorPicker';
 import { FEATURES } from '@/lib/features';
 
 export interface OrgOption {
@@ -122,6 +123,7 @@ export function PortalHeaderNav({
 
         {/* Client Account Selector & Session Info */}
         <div className="flex items-center gap-3">
+          <ThemeColorPicker variant="dark" />
           {/* Interactive Client Switcher ONLY for internal staff */}
           {isStaff ? (
             <div className="relative">

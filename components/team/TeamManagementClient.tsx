@@ -63,8 +63,8 @@ export function TeamManagementClient({
       </div>
 
       {/* KPI Stats Ribbon */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-stagger">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium crm-card-hover">
           <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
             <span>Total Team Members</span>
             <Users className="w-4 h-4 text-blue-600" />

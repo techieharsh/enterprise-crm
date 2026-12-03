@@ -415,6 +415,79 @@ async function main() {
     }
   }
 
+  // 9b. Seed Sample Inbound & Qualified Leads
+  console.log('Seeding Sample Leads...');
+  const sampleLeads = [
+    {
+      title: 'Enterprise Data Warehouse Modernization',
+      company: 'Meridian FinTech Corp',
+      contactName: 'Rohan Kapoor',
+      email: 'rohan.kapoor@meridianfintech.com',
+      phone: '+91 98201 44120',
+      source: 'REFERRAL',
+      status: 'QUALIFIED',
+      score: 92,
+      estimatedValue: 1200000,
+      assignedToId: salesReps[0]?.id || createdUsers[0].id,
+      notes: 'Referred by Apex Global CTO; targeting Q1 kickoff.',
+    },
+    {
+      title: 'Multi-Region Kubernetes Migration',
+      company: 'Aether Mobility Pvt Ltd',
+      contactName: 'Meera Iyer',
+      email: 'meera.iyer@aethermobility.io',
+      phone: '+91 98450 77812',
+      source: 'INBOUND',
+      status: 'CONTACTED',
+      score: 82,
+      estimatedValue: 650000,
+      assignedToId: salesReps[1 % salesReps.length]?.id || createdUsers[0].id,
+      notes: 'Discovery call completed; awaiting architecture review.',
+    },
+    {
+      title: 'AI Customer Support Copilot Pilot',
+      company: 'Velox Retail Networks',
+      contactName: 'Siddharth Rao',
+      email: 's.rao@veloxretail.com',
+      phone: '+91 98111 30921',
+      source: 'WEBSITE',
+      status: 'NEW',
+      score: 73,
+      estimatedValue: 350000,
+      assignedToId: salesReps[2 % salesReps.length]?.id || createdUsers[0].id,
+      notes: 'Submitted demo request form on pricing page.',
+    },
+    {
+      title: 'SOC2 Compliance & Security Retainer',
+      company: 'ClearVault Health',
+      contactName: 'Ananya Deshmukh',
+      email: 'ananya@clearvaulthealth.org',
+      phone: null,
+      source: 'CAMPAIGN',
+      status: 'NEW',
+      score: 68,
+      estimatedValue: 250000,
+      assignedToId: salesReps[3 % salesReps.length]?.id || createdUsers[0].id,
+      notes: 'Responded to Q4 Enterprise Security sequence.',
+    },
+    {
+      title: 'Legacy ERP Integration Inquiry',
+      company: 'Bharati Logistics Group',
+      contactName: 'Karan Malhotra',
+      email: 'karan.m@gmail.com',
+      phone: null,
+      source: 'OUTBOUND',
+      status: 'UNQUALIFIED',
+      score: 37,
+      estimatedValue: 40000,
+      assignedToId: salesReps[4 % salesReps.length]?.id || createdUsers[0].id,
+      notes: 'Budget below minimum retainer threshold for current quarter.',
+    },
+  ];
+  for (const lead of sampleLeads) {
+    await prisma.lead.create({ data: lead });
+  }
+
   // 10. Seed Marketing Campaigns & Workflows
   console.log('Seeding Marketing Campaigns and Automation Rules...');
   const marketingLead = createdUsers.find(u => u.department === 'Sales');

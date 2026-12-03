@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { DigitalSignaturePad } from './DigitalSignaturePad';
 import { SignedCertificateModal } from './SignedCertificateModal';
@@ -177,8 +179,31 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
     return true;
   });
 
+  const contractExportColumns: ExportColumn<Contract>[] = useMemo(
+    () => [
+      { header: 'Doc #', accessor: (c) => c.contractNumber, widthWeight: 1.2 },
+      { header: 'Type', accessor: (c) => c.contractType, widthWeight: 1.0 },
+      { header: 'Title', accessor: (c) => c.title, widthWeight: 2.2 },
+      { header: 'Client Organization', accessor: (c) => c.organization?.name || '-', widthWeight: 1.7 },
+      {
+        header: 'Value',
+        accessor: (c) => (c.value > 0 ? formatExportCurrency(c.value) : 'N/A'),
+        widthWeight: 1.1,
+        align: 'right',
+      },
+      { header: 'Status', accessor: (c) => c.status, widthWeight: 1.0 },
+      { header: 'Signed By', accessor: (c) => c.signedByName || '-', widthWeight: 1.3 },
+      {
+        header: 'Effective / Signed Date',
+        accessor: (c) => formatExportDate(c.signedAt || c.effectiveDate),
+        widthWeight: 1.2,
+      },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
           <span className="flex items-center gap-2">
@@ -202,9 +227,16 @@ export function ContractsClient({ initialContracts, organizations }: ContractsCl
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ExportRecordsMenu
+            filename="contracts-proposals-records"
+            title="Proposals, NOCs & Contracts"
+            subtitle={`Filter: ${filterType}`}
+            columns={contractExportColumns}
+            rows={filteredContracts}
+          />
           <button
             onClick={() => openCreateModal('PROPOSAL')}
-            className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition-all cursor-pointer"
+            className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer"
           >
             <FileCheck2 className="w-4 h-4" />
             <span>+ Draft Proposal</span>

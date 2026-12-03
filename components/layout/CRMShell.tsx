@@ -59,25 +59,27 @@ export function CRMShell({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
-      <Navbar
+    <div className="min-h-screen flex bg-slate-50">
+      <Sidebar
         currentRole={currentRole}
-        currentUserName={currentUserName}
-        currentUserEmail={currentUserEmail}
-        currentUserTitle={currentUserTitle}
-        onOpenMobileMenu={() => setMobileMenuOpen(true)}
+        allowedRoutes={allowedRoutes}
+        isCollapsed={isCollapsed}
+        onToggleCollapse={handleToggleCollapse}
+        mobileOpen={mobileMenuOpen}
+        onCloseMobile={() => setMobileMenuOpen(false)}
       />
-      <div className="flex flex-1 min-w-0">
-        <Sidebar
+      <div className="flex flex-1 flex-col min-w-0">
+        <Navbar
           currentRole={currentRole}
-          allowedRoutes={allowedRoutes}
-          isCollapsed={isCollapsed}
-          onToggleCollapse={handleToggleCollapse}
-          mobileOpen={mobileMenuOpen}
-          onCloseMobile={() => setMobileMenuOpen(false)}
+          currentUserName={currentUserName}
+          currentUserEmail={currentUserEmail}
+          currentUserTitle={currentUserTitle}
+          onOpenMobileMenu={() => setMobileMenuOpen(true)}
         />
-        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 overflow-y-auto max-w-7xl mx-auto w-full">
-          {children}
+        <main className="flex-1 min-w-0 p-4 sm:p-6 lg:p-7 overflow-y-auto max-w-[1440px] mx-auto w-full">
+          <div key={pathname} className="animate-page-enter">
+            {children}
+          </div>
         </main>
       </div>
     </div>

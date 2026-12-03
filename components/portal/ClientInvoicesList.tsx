@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { CreditCard, CheckCircle2, ShieldCheck, X, Loader2, Lock, FileText, Printer, Download } from 'lucide-react';
 import { InvoiceDocumentModal, InvoiceDocument } from '@/components/invoices/InvoiceDocumentModal';
 
@@ -78,8 +80,29 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
     }
   };
 
+  const portalInvoiceColumns: ExportColumn<Invoice>[] = useMemo(
+    () => [
+      { header: 'Invoice #', accessor: (inv) => inv.invoiceNumber, widthWeight: 1.3 },
+      {
+        header: 'Line Items',
+        accessor: (inv) => inv.items.map((it) => it.description).join('; ') || '-',
+        widthWeight: 2.5,
+      },
+      { header: 'Issue Date', accessor: (inv) => formatExportDate(inv.issueDate), widthWeight: 1.1 },
+      { header: 'Due Date', accessor: (inv) => formatExportDate(inv.dueDate), widthWeight: 1.1 },
+      {
+        header: 'Total Amount',
+        accessor: (inv) => formatExportCurrency(inv.totalAmount),
+        widthWeight: 1.2,
+        align: 'right',
+      },
+      { header: 'Status', accessor: (inv) => inv.status, widthWeight: 1.0 },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
           <span className="flex items-center gap-2">
@@ -132,13 +155,22 @@ export function ClientInvoicesList({ initialInvoices, orgName }: ClientInvoicesL
           </p>
         </div>
 
-        <button
-          onClick={() => window.print()}
-          className="print:hidden bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
-        >
-          <Printer className="w-4 h-4 text-slate-500" />
-          <span>Print Statement</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto print:hidden">
+          <ExportRecordsMenu
+            filename={`${orgName}-invoices-statement`}
+            title={`Billing & Invoices - ${orgName}`}
+            subtitle="Client Account Statement"
+            columns={portalInvoiceColumns}
+            rows={invoices}
+          />
+          <button
+            onClick={() => window.print()}
+            className="bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 font-bold text-xs px-3.5 py-2 rounded-xl shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+          >
+            <Printer className="w-4 h-4 text-slate-500" />
+            <span>Print Statement</span>
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">

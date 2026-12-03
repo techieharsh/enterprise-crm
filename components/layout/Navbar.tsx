@@ -2,7 +2,7 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useRouter, usePathname } from 'next/navigation';
 import {
   Building2,
   Search,
@@ -19,15 +19,18 @@ import {
   CreditCard,
   LifeBuoy,
   Users,
+  Users2,
   Loader2,
   ArrowRight,
   KeyRound,
   Menu,
   ChevronDown,
+  Plus,
 } from 'lucide-react';
 import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
 import { FEATURES } from '@/lib/features';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
+import { ThemeColorPicker } from '@/components/theme/ThemeColorPicker';
 
 interface NavbarProps {
   currentRole?: string;
@@ -63,8 +66,10 @@ export function Navbar({
   onOpenMobileMenu,
 }: NavbarProps) {
   const router = useRouter();
+  const pathname = usePathname();
 
   const [showNotifications, setShowNotifications] = useState(false);
+  const [showQuickCreate, setShowQuickCreate] = useState(false);
   const [hasUnread, setHasUnread] = useState(true);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [selectedEmail, setSelectedEmail] = useState(currentUserEmail);
@@ -76,9 +81,28 @@ export function Navbar({
   const [results, setResults] = useState<SearchResults>(EMPTY_RESULTS);
 
   const notifRef = useRef<HTMLDivElement>(null);
+  const quickCreateRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const pageTitleMap: Record<string, string> = {
+    '/': 'Dashboard',
+    '/leads': 'Leads',
+    '/accounts': 'Clients',
+    '/deals': 'Deals Pipeline',
+    '/activities': 'Activities',
+    '/projects': 'Projects',
+    '/contracts': 'Contracts & Proposals',
+    '/invoices': 'Invoices',
+    '/team': 'Team & Access',
+    '/audit': 'Audit Log',
+    '/timesheets': 'Timesheets',
+    '/tickets': 'Support Desk',
+    '/campaigns': 'Campaigns',
+    '/workflows': 'Automations',
+  };
+  const currentPageTitle = pageTitleMap[pathname] || 'CRM Workspace';
 
   useEffect(() => {
     if (currentUserEmail) {
@@ -95,6 +119,7 @@ export function Navbar({
       } else if (e.key === 'Escape') {
         setIsSearchOpen(false);
         setShowNotifications(false);
+        setShowQuickCreate(false);
         setUserMenuOpen(false);
       }
     };
@@ -107,6 +132,9 @@ export function Navbar({
       const target = event.target as Node;
       if (notifRef.current && !notifRef.current.contains(target)) {
         setShowNotifications(false);
+      }
+      if (quickCreateRef.current && !quickCreateRef.current.contains(target)) {
+        setShowQuickCreate(false);
       }
       if (userMenuRef.current && !userMenuRef.current.contains(target)) {
         setUserMenuOpen(false);
@@ -232,7 +260,7 @@ export function Navbar({
   return (
     <>
       <header className="h-16 border-b border-slate-200/80 bg-white/95 backdrop-blur-md sticky top-0 z-40 px-4 sm:px-6 flex items-center justify-between gap-3">
-        {/* Left: Mobile Menu Toggle, Brand & Search */}
+        {/* Left: Mobile Menu Toggle & Page Context */}
         <div className="flex items-center gap-3 sm:gap-5 min-w-0 flex-1">
           {onOpenMobileMenu && (
             <button
@@ -245,24 +273,19 @@ export function Navbar({
             </button>
           )}
 
-          <Link href="/" className="flex items-center gap-2.5 shrink-0 group">
+          <div className="flex items-center gap-2.5 shrink-0">
             <img
               src="/tishha-logo.jpg"
               alt="Tishha Consultants LLP"
-              className="w-10 h-10 rounded-full object-cover border border-slate-200 bg-white shadow-xs transition-transform duration-200 group-hover:scale-105"
+              className="w-8 h-8 rounded-full object-cover border border-slate-200 bg-white shadow-xs lg:hidden"
             />
-            <div className="leading-tight">
-              <span className="font-bold text-slate-900 tracking-tight text-sm sm:text-base whitespace-nowrap block">
-                Tishha Consultants LLP
-              </span>
-              <span className="text-[10px] text-slate-400 font-medium hidden sm:block">
-                CRM Workspace
-              </span>
-            </div>
-          </Link>
+            <span className="font-bold text-slate-900 tracking-tight text-base whitespace-nowrap">
+              {currentPageTitle}
+            </span>
+          </div>
 
           {/* Global Quick Search */}
-          <div className="relative flex-1 max-w-md hidden md:block" ref={searchContainerRef}>
+          <div className="relative flex-1 max-w-md mx-auto hidden md:block" ref={searchContainerRef}>
             <div className="relative">
               <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -298,7 +321,7 @@ export function Navbar({
             </div>
 
             {isSearchOpen && (
-              <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 max-h-96 overflow-y-auto">
+              <div className="absolute left-0 right-0 top-full mt-2 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 max-h-96 overflow-y-auto animate-dropdown origin-top">
                 {isSearching && (
                   <div className="p-4 text-center text-slate-400 text-xs flex items-center justify-center gap-2">
                     <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
@@ -524,8 +547,67 @@ export function Navbar({
           </div>
         </div>
 
-        {/* Right: Notifications & Single User Profile Menu */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        {/* Right: Quick Create, Theme Color, Notifications & Single User Profile Menu */}
+        <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+          {/* Quick Create + Button */}
+          <div className="relative" ref={quickCreateRef}>
+            <button
+              type="button"
+              onClick={() => {
+                setShowQuickCreate((prev) => !prev);
+                setShowNotifications(false);
+                setUserMenuOpen(false);
+              }}
+              aria-label="Quick create"
+              title="Quick jump to create"
+              className="w-8 h-8 rounded-full bg-blue-600 hover:bg-blue-700 text-white flex items-center justify-center shadow-sm transition-all active:scale-95 cursor-pointer"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+
+            {showQuickCreate && (
+              <div className="absolute right-0 mt-2 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 p-1.5 z-50 animate-dropdown origin-top-right">
+                <div className="px-3 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  Quick Actions
+                </div>
+                <Link
+                  href="/leads"
+                  onClick={() => setShowQuickCreate(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Users2 className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Add New Lead</span>
+                </Link>
+                <Link
+                  href="/deals"
+                  onClick={() => setShowQuickCreate(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <KanbanSquare className="w-3.5 h-3.5 text-indigo-600" />
+                  <span>Create Deal</span>
+                </Link>
+                <Link
+                  href="/accounts"
+                  onClick={() => setShowQuickCreate(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <Building2 className="w-3.5 h-3.5 text-emerald-600" />
+                  <span>Add Client</span>
+                </Link>
+                <Link
+                  href="/invoices"
+                  onClick={() => setShowQuickCreate(false)}
+                  className="flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  <CreditCard className="w-3.5 h-3.5 text-amber-600" />
+                  <span>Issue Invoice</span>
+                </Link>
+              </div>
+            )}
+          </div>
+
+          <ThemeColorPicker variant="light" />
+
           {/* Notifications Popover */}
           <div className="relative" ref={notifRef}>
             <button
@@ -545,7 +627,7 @@ export function Navbar({
             </button>
 
             {showNotifications && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 py-3 z-50">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-2xl shadow-xl border border-slate-200 py-3 z-50 animate-dropdown origin-top-right">
                 <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-bold text-slate-900">Notifications</span>
@@ -626,7 +708,7 @@ export function Navbar({
             </button>
 
             {userMenuOpen && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50">
+              <div className="absolute right-0 mt-2 w-72 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-dropdown origin-top-right">
                 {/* Account Info */}
                 <div className="px-4 py-2.5 border-b border-slate-100">
                   <div className="text-xs font-bold text-slate-900 truncate">{currentUserName}</div>
@@ -637,28 +719,30 @@ export function Navbar({
                 </div>
 
                 {/* Demo Role Switcher */}
-                <div className="px-4 py-2.5 border-b border-slate-100">
-                  <label
-                    htmlFor="header-role-switcher"
-                    className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5"
-                  >
-                    <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Switch Role (Demo)</span>
-                  </label>
-                  <select
-                    id="header-role-switcher"
-                    aria-label="Active Team Role Switcher"
-                    value={selectedEmail}
-                    onChange={(e) => handleRoleSwitch(e.target.value)}
-                    className="w-full text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
-                  >
-                    <option value="alex.vance@company.com">Alex Vance (Super Admin)</option>
-                    <option value="sarah.j@company.com">Sarah Jenkins (Sales Manager)</option>
-                    <option value="michael.c@company.com">Dr. Michael Chen (Delivery Lead)</option>
-                    <option value="amanda.c@company.com">Amanda Cooper (Support Agent)</option>
-                    <option value="robert.t@company.com">Robert Thorne (Finance Manager)</option>
-                  </select>
-                </div>
+                {FEATURES.demoRoleSwitcher && (
+                  <div className="px-4 py-2.5 border-b border-slate-100">
+                    <label
+                      htmlFor="header-role-switcher"
+                      className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5 text-indigo-600" />
+                      <span>Switch Role (Demo)</span>
+                    </label>
+                    <select
+                      id="header-role-switcher"
+                      aria-label="Active Team Role Switcher"
+                      value={selectedEmail}
+                      onChange={(e) => handleRoleSwitch(e.target.value)}
+                      className="w-full text-xs font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-blue-500/20 cursor-pointer"
+                    >
+                      <option value="alex.vance@company.com">Alex Vance (Super Admin)</option>
+                      <option value="sarah.j@company.com">Sarah Jenkins (Sales Manager)</option>
+                      <option value="michael.c@company.com">Dr. Michael Chen (Delivery Lead)</option>
+                      <option value="amanda.c@company.com">Amanda Cooper (Support Agent)</option>
+                      <option value="robert.t@company.com">Robert Thorne (Finance Manager)</option>
+                    </select>
+                  </div>
+                )}
 
                 {/* Menu Actions */}
                 <div className="p-1.5 space-y-0.5">

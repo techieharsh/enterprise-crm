@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { 
   CreditCard, 
@@ -132,6 +134,30 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
   const totalOverdue = overdueInvoices.reduce((sum, inv) => sum + inv.totalAmount, 0);
   const collectionRate = totalInvoiced > 0 ? ((totalCollected / totalInvoiced) * 100).toFixed(1) : '100';
 
+  const invoiceExportColumns: ExportColumn<Invoice>[] = useMemo(
+    () => [
+      { header: 'Invoice #', accessor: (inv) => inv.invoiceNumber, widthWeight: 1.3 },
+      { header: 'Client Organization', accessor: (inv) => inv.organization?.name || '-', widthWeight: 2.0 },
+      { header: 'Frequency', accessor: (inv) => inv.recurringFrequency, widthWeight: 1.1 },
+      { header: 'Issue Date', accessor: (inv) => formatExportDate(inv.issueDate), widthWeight: 1.1 },
+      { header: 'Due Date', accessor: (inv) => formatExportDate(inv.dueDate), widthWeight: 1.1 },
+      {
+        header: 'Subtotal',
+        accessor: (inv) => formatExportCurrency(inv.subtotal, inv.currency),
+        widthWeight: 1.2,
+        align: 'right',
+      },
+      {
+        header: 'Total Amount',
+        accessor: (inv) => formatExportCurrency(inv.totalAmount, inv.currency),
+        widthWeight: 1.2,
+        align: 'right',
+      },
+      { header: 'Status', accessor: (inv) => inv.status, widthWeight: 1.0 },
+    ],
+    []
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       {toast && (
@@ -162,17 +188,26 @@ export function InvoicesClient({ initialInvoices, organizations }: InvoicesClien
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-emerald hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Issue New Invoice</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ExportRecordsMenu
+            filename="invoices-ledger-records"
+            title="Invoicing & Cash Collection"
+            subtitle="Enterprise Billing & Tax Invoices Ledger"
+            columns={invoiceExportColumns}
+            rows={invoices}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-emerald hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Issue New Invoice</span>
+          </button>
+        </div>
       </div>
 
       {/* Summary Analytics Cards with Sparklines */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 animate-stagger">
         <div className="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-premium transition-all hover:shadow-premium-hover">
           <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-2">
             <span>Total Invoiced (YTD)</span>

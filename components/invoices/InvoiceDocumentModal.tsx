@@ -94,8 +94,8 @@ export function InvoiceDocumentModal({ invoice, onClose }: InvoiceDocumentModalP
   const payment = invoice.payments && invoice.payments.length > 0 ? invoice.payments[0] : null;
 
   return (
-    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto print:p-0 print:bg-white print:static">
-      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 my-8 print:my-0 print:border-none print:shadow-none print:max-w-none print:w-full print:p-8">
+    <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 overflow-y-auto print:p-0 print:bg-white print:static animate-modal-backdrop">
+      <div className="bg-white rounded-2xl max-w-3xl w-full p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-6 my-8 print:my-0 print:border-none print:shadow-none print:max-w-none print:w-full print:p-8 animate-modal-content">
         
         {/* Top Control Bar - Hidden during printing */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 print:hidden">

@@ -55,9 +55,15 @@ const config: Config = {
         'card-glass': '0 8px 32px 0 rgba(15, 23, 42, 0.05)',
       },
       animation: {
-        'fade-in': 'fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'slide-up': 'slideUp 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards',
-        'slide-down': 'slideDown 0.3s ease-out forwards',
+        'fade-in': 'fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-up': 'slideUp 0.42s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'slide-down': 'slideDown 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'page-enter': 'pageEnter 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'card-enter': 'cardEnter 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'modal-backdrop': 'fadeIn 0.2s ease-out forwards',
+        'modal-content': 'modalContent 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'dropdown': 'dropdownReveal 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards',
+        'drawer': 'drawerSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) forwards',
         'pulse-subtle': 'pulseSubtle 3s ease-in-out infinite',
         'shimmer': 'shimmer 2.5s infinite linear',
         'float': 'float 4s ease-in-out infinite',
@@ -73,8 +79,28 @@ const config: Config = {
           '100%': { opacity: '1', transform: 'translateY(0)' },
         },
         slideDown: {
-          '0%': { opacity: '0', transform: 'translateY(-12px)' },
+          '0%': { opacity: '0', transform: 'translateY(-10px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        pageEnter: {
+          '0%': { opacity: '0', transform: 'translateY(8px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        cardEnter: {
+          '0%': { opacity: '0', transform: 'translateY(12px) scale(0.985)' },
+          '100%': { opacity: '1', transform: 'translateY(0) scale(1)' },
+        },
+        modalContent: {
+          '0%': { opacity: '0', transform: 'scale(0.96) translateY(10px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        dropdownReveal: {
+          '0%': { opacity: '0', transform: 'scale(0.96) translateY(-6px)' },
+          '100%': { opacity: '1', transform: 'scale(1) translateY(0)' },
+        },
+        drawerSlide: {
+          '0%': { opacity: '0', transform: 'translateX(-18px)' },
+          '100%': { opacity: '1', transform: 'translateX(0)' },
         },
         pulseSubtle: {
           '0%, 100%': { opacity: '1' },

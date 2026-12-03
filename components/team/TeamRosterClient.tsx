@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
 import { FEATURES } from '@/lib/features';
+import { ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 
 export interface TeamMember {
   id: string;
@@ -229,6 +231,19 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
     }
   };
 
+  const teamExportColumns: ExportColumn<TeamMember>[] = useMemo(
+    () => [
+      { header: 'Name', accessor: (m) => m.name, widthWeight: 1.5 },
+      { header: 'Email', accessor: (m) => m.email, widthWeight: 2.0 },
+      { header: 'Role', accessor: (m) => ROLE_CONFIGS[m.role as UserRole]?.label || m.role, widthWeight: 1.5 },
+      { header: 'Department', accessor: (m) => m.department || 'General', widthWeight: 1.5 },
+      { header: 'Title', accessor: (m) => m.title || '-', widthWeight: 1.4 },
+      { header: 'Deals', accessor: (m) => m._count.assignedDeals, widthWeight: 0.7, align: 'center' },
+      { header: 'Projects', accessor: (m) => m._count.managedProjects, widthWeight: 0.8, align: 'center' },
+    ],
+    []
+  );
+
   return (
     <div className="space-y-4 animate-fade-in">
       {/* Toast Notification */}
@@ -333,11 +348,19 @@ export function TeamRosterClient({ initialMembers, currentUserRole }: TeamRoster
               </select>
             </div>
 
+            <ExportRecordsMenu
+              filename="team-roster-records"
+              title="Team Directory & Roster"
+              subtitle={`Department: ${selectedDepartment} | Role: ${selectedRole}`}
+              columns={teamExportColumns}
+              rows={filteredMembers}
+            />
+
             {/* Onboard Employee Action Button */}
             {currentUserRole === 'SUPER_ADMIN' && (
               <button
                 onClick={() => setShowAddModal(true)}
-                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all flex items-center gap-1.5 cursor-pointer ml-auto sm:ml-0"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-xs px-3.5 py-1.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all active:scale-[0.98] flex items-center gap-1.5 cursor-pointer ml-auto sm:ml-0"
               >
                 <UserPlus className="w-3.5 h-3.5" />
                 <span>Onboard Employee</span>

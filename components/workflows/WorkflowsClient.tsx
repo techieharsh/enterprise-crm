@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { FEATURES } from '@/lib/features';
+import { ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import {
   Zap,
   Plus,
@@ -210,8 +212,18 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
   const activeCount = rules.filter((r) => r.isActive).length;
   const pausedCount = rules.length - activeCount;
 
+  const workflowExportColumns: ExportColumn<WorkflowRuleData>[] = useMemo(
+    () => [
+      { header: 'Rule Name', accessor: (r) => r.name, widthWeight: 2.2 },
+      { header: 'Trigger Event', accessor: (r) => TRIGGER_LABELS[r.triggerEvent] || r.triggerEvent, widthWeight: 1.6 },
+      { header: 'Action', accessor: (r) => ACTION_LABELS[r.actionType] || r.actionType, widthWeight: 1.6 },
+      { header: 'Status', accessor: (r) => (r.isActive ? 'Active' : 'Paused'), widthWeight: 0.9 },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div
           className={`border text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-sm ${
@@ -252,14 +264,23 @@ export function WorkflowsClient({ initialRules, initialRunsCount }: WorkflowsCli
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateModal}
-          className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          New Rule
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ExportRecordsMenu
+            filename="workflow-rules-records"
+            title="Automations & Workflow Rules"
+            subtitle="Active & Paused Automation Rules"
+            columns={workflowExportColumns}
+            rows={rules}
+          />
+          <button
+            type="button"
+            onClick={openCreateModal}
+            className="inline-flex items-center gap-1.5 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            New Rule
+          </button>
+        </div>
       </div>
 
       {/* Summary KPIs */}

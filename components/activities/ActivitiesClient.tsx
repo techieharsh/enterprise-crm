@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDate } from '@/lib/utils';
+import { formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { 
   PhoneCall, 
@@ -100,8 +102,21 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
     }
   };
 
+  const activityExportColumns: ExportColumn<Activity>[] = useMemo(
+    () => [
+      { header: 'Channel', accessor: (a) => a.type, widthWeight: 0.9 },
+      { header: 'Subject', accessor: (a) => a.subject, widthWeight: 2.0 },
+      { header: 'Notes', accessor: (a) => a.description || '-', widthWeight: 2.2 },
+      { header: 'Client Organization', accessor: (a) => a.organization?.name || 'Internal', widthWeight: 1.5 },
+      { header: 'Logged By', accessor: (a) => a.creator?.name || '-', widthWeight: 1.2 },
+      { header: 'Outcome', accessor: (a) => a.outcome || '-', widthWeight: 1.3 },
+      { header: 'Date', accessor: (a) => formatExportDate(a.createdAt), widthWeight: 1.1 },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
           <span className="flex items-center gap-2">
@@ -124,13 +139,22 @@ export function ActivitiesClient({ initialActivities, organizations }: Activitie
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Log Activity</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportRecordsMenu
+            filename="activities-records"
+            title="Omnichannel Communication Touchpoints"
+            subtitle="Calls, Emails & Client Touchpoints"
+            columns={activityExportColumns}
+            rows={activities}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Log Activity</span>
+          </button>
+        </div>
       </div>
 
       {/* Activities Table */}

@@ -33,6 +33,21 @@
     --ring: 221.2 83.2% 53.3%;
 
     --radius: 0.75rem;
+
+    --crm-primary: #2563eb;
+    --crm-primary-hover: #1d4ed8;
+    --crm-primary-secondary: #4f46e5;
+    --crm-primary-soft: rgba(37, 99, 235, 0.09);
+    --crm-primary-soft-strong: rgba(37, 99, 235, 0.16);
+    --crm-primary-soft-border: rgba(37, 99, 235, 0.28);
+    --crm-primary-text: #1d4ed8;
+    --crm-primary-ring: rgba(37, 99, 235, 0.24);
+    --crm-primary-glow: rgba(37, 99, 235, 0.28);
+
+    --crm-bg: #f8fafc;
+    --crm-surface: #ffffff;
+    --crm-surface-muted: #f1f5f9;
+    --crm-chrome-bg: rgba(255, 255, 255, 0.95);
   }
 
   .dark {
@@ -71,6 +86,115 @@ body {
   color: #0f172a;
   font-feature-settings: "rlig" 1, "calt" 1, "cv11" 1;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Smooth CRM Interactive Surfaces & Micro-animations */
+.crm-card-hover {
+  transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.24s cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 0.2s ease;
+}
+
+.crm-card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 30px -8px rgba(15, 23, 42, 0.08), 0 4px 12px -2px rgba(15, 23, 42, 0.04);
+  border-color: rgba(148, 163, 184, 0.45);
+}
+
+.crm-row-hover {
+  transition: background-color 0.16s ease, transform 0.16s ease;
+}
+
+.crm-row-hover:hover {
+  background-color: rgba(239, 246, 255, 0.55);
+}
+
+/* Staggered entrance animation for grid cards & list items */
+@keyframes crmStaggerIn {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-stagger>* {
+  opacity: 0;
+  animation: crmStaggerIn 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-stagger>*:nth-child(1) {
+  animation-delay: 0ms;
+}
+
+.animate-stagger>*:nth-child(2) {
+  animation-delay: 45ms;
+}
+
+.animate-stagger>*:nth-child(3) {
+  animation-delay: 90ms;
+}
+
+.animate-stagger>*:nth-child(4) {
+  animation-delay: 135ms;
+}
+
+.animate-stagger>*:nth-child(5) {
+  animation-delay: 180ms;
+}
+
+.animate-stagger>*:nth-child(6) {
+  animation-delay: 225ms;
+}
+
+.animate-stagger>*:nth-child(7) {
+  animation-delay: 270ms;
+}
+
+.animate-stagger>*:nth-child(8) {
+  animation-delay: 315ms;
+}
+
+.animate-stagger>*:nth-child(n+9) {
+  animation-delay: 340ms;
+}
+
+/* Real keyframe support for animate-in utility classes used across modals & toasts */
+@keyframes crmAnimateIn {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.animate-in {
+  animation: crmAnimateIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-stagger>* {
+    opacity: 1 !important;
+  }
 }
 
 /* Glassmorphism & Premium UI surfaces */
@@ -104,7 +228,178 @@ body {
 }
 
 .glow-pill-blue {
-  box-shadow: 0 0 16px -2px rgba(59, 130, 246, 0.35);
+  box-shadow: 0 0 16px -2px var(--crm-primary-glow, rgba(59, 130, 246, 0.35));
+}
+
+/* Dynamic Theme Color Overrides when a custom/non-default CRM theme is active */
+html[data-crm-theme-customized="true"] .bg-blue-600 {
+  background-color: var(--crm-primary) !important;
+}
+
+html[data-crm-theme-customized="true"] .hover\:bg-blue-700:hover,
+html[data-crm-theme-customized="true"] .bg-blue-700 {
+  background-color: var(--crm-primary-hover) !important;
+}
+
+html[data-crm-theme-customized="true"] .bg-blue-50 {
+  background-color: var(--crm-primary-soft) !important;
+}
+
+html[data-crm-theme-customized="true"] .bg-blue-100 {
+  background-color: var(--crm-primary-soft-strong) !important;
+}
+
+html[data-crm-theme-customized="true"] .text-blue-600,
+html[data-crm-theme-customized="true"] .text-blue-700,
+html[data-crm-theme-customized="true"] .hover\:text-blue-700:hover,
+html[data-crm-theme-customized="true"] .group:hover .group-hover\:text-blue-600,
+html[data-crm-theme-customized="true"] .group:hover .group-hover\:text-blue-700 {
+  color: var(--crm-primary-text) !important;
+}
+
+html[data-crm-theme-customized="true"] .border-blue-200,
+html[data-crm-theme-customized="true"] .border-blue-300,
+html[data-crm-theme-customized="true"] .hover\:border-blue-300:hover,
+html[data-crm-theme-customized="true"] .focus\:border-blue-500:focus {
+  border-color: var(--crm-primary-soft-border) !important;
+}
+
+html[data-crm-theme-customized="true"] .from-blue-600.to-indigo-600 {
+  background-image: linear-gradient(135deg, var(--crm-primary), var(--crm-primary-secondary)) !important;
+}
+
+html[data-crm-theme-customized="true"] .hover\:from-blue-700:hover.hover\:to-indigo-700:hover {
+  background-image: linear-gradient(135deg, var(--crm-primary-hover), var(--crm-primary-hover)) !important;
+}
+
+html[data-crm-theme-customized="true"] .shadow-glow-blue {
+  box-shadow: 0 0 25px -4px var(--crm-primary-glow) !important;
+}
+
+html[data-crm-theme-customized="true"] .focus\:ring-blue-500\/20:focus {
+  --tw-ring-color: var(--crm-primary-ring) !important;
+}
+
+html[data-crm-theme-customized="true"] header.sticky {
+  border-top: 2px solid var(--crm-primary);
+}
+
+/* =========================================================================
+   Dynamic CRM Background Theme Overrides (Light Tints & Dark Mode)
+   ========================================================================= */
+html[data-crm-bg-customized="true"] body,
+html[data-crm-bg-customized="true"] .min-h-screen.bg-slate-50,
+html[data-crm-bg-customized="true"] .min-h-screen.bg-slate-100\/70 {
+  background-color: var(--crm-bg) !important;
+  transition: background-color 0.25s ease;
+}
+
+html[data-crm-bg-customized="true"][data-crm-bg-dark="false"] header.sticky,
+html[data-crm-bg-customized="true"][data-crm-bg-dark="false"] aside:not([data-crm-sidebar="true"]) {
+  background-color: var(--crm-chrome-bg) !important;
+  transition: background-color 0.25s ease;
+}
+
+html[data-crm-bg-customized="true"][data-crm-bg-dark="false"] .bg-white {
+  background-color: var(--crm-surface) !important;
+}
+
+/* Dark / Low-Luminance Background Theme */
+html[data-crm-bg-dark="true"] body,
+html[data-crm-bg-dark="true"] .min-h-screen.bg-slate-50,
+html[data-crm-bg-dark="true"] .min-h-screen.bg-slate-100\/70 {
+  background-color: var(--crm-bg) !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-crm-bg-dark="true"] header.sticky,
+html[data-crm-bg-dark="true"] aside:not([data-crm-sidebar="true"]) {
+  background-color: var(--crm-chrome-bg) !important;
+  border-color: rgba(148, 163, 184, 0.18) !important;
+}
+
+html[data-crm-bg-dark="true"] .bg-white,
+html[data-crm-bg-dark="true"] .bg-white\/95,
+html[data-crm-bg-dark="true"] .glass-card,
+html[data-crm-bg-dark="true"] .glass-panel {
+  background-color: var(--crm-surface) !important;
+}
+
+html[data-crm-bg-dark="true"] :not(body).bg-slate-50,
+html[data-crm-bg-dark="true"] .bg-slate-50\/80,
+html[data-crm-bg-dark="true"] .bg-slate-50\/60,
+html[data-crm-bg-dark="true"] .bg-slate-50\/50,
+html[data-crm-bg-dark="true"] .bg-slate-100,
+html[data-crm-bg-dark="true"] .bg-slate-100\/80,
+html[data-crm-bg-dark="true"] .bg-slate-100\/70 {
+  background-color: var(--crm-surface-muted) !important;
+}
+
+html[data-crm-bg-dark="true"] .bg-blue-50\/70,
+html[data-crm-bg-dark="true"] .bg-indigo-50\/70,
+html[data-crm-bg-dark="true"] .bg-amber-50\/70,
+html[data-crm-bg-dark="true"] .bg-orange-50\/70,
+html[data-crm-bg-dark="true"] .bg-emerald-50\/70 {
+  background-color: rgba(148, 163, 184, 0.12) !important;
+}
+
+html[data-crm-bg-dark="true"] body,
+html[data-crm-bg-dark="true"] body.bg-slate-50,
+html[data-crm-bg-dark="true"] .min-h-screen.bg-slate-50,
+html[data-crm-bg-dark="true"] .min-h-screen.bg-slate-100\/70 {
+  background-color: var(--crm-bg) !important;
+  color: #f1f5f9 !important;
+}
+
+html[data-crm-bg-dark="true"] .hover\:bg-slate-50:hover,
+html[data-crm-bg-dark="true"] .hover\:bg-slate-50\/80:hover,
+html[data-crm-bg-dark="true"] .hover\:bg-slate-50\/70:hover,
+html[data-crm-bg-dark="true"] .hover\:bg-slate-100:hover,
+html[data-crm-bg-dark="true"] .hover\:bg-slate-100\/80:hover,
+html[data-crm-bg-dark="true"] .crm-row-hover:hover {
+  background-color: rgba(148, 163, 184, 0.14) !important;
+}
+
+html[data-crm-bg-dark="true"] .text-slate-900,
+html[data-crm-bg-dark="true"] .text-slate-800 {
+  color: #f8fafc !important;
+}
+
+html[data-crm-bg-dark="true"] .text-slate-700,
+html[data-crm-bg-dark="true"] .text-slate-600 {
+  color: #cbd5e1 !important;
+}
+
+html[data-crm-bg-dark="true"] .text-slate-500,
+html[data-crm-bg-dark="true"] .text-slate-400 {
+  color: #94a3b8 !important;
+}
+
+html[data-crm-bg-dark="true"] .border-slate-200,
+html[data-crm-bg-dark="true"] .border-slate-200\/90,
+html[data-crm-bg-dark="true"] .border-slate-200\/80,
+html[data-crm-bg-dark="true"] .border-slate-200\/70,
+html[data-crm-bg-dark="true"] .border-slate-100,
+html[data-crm-bg-dark="true"] .divide-slate-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(148, 163, 184, 0.2) !important;
+}
+
+html[data-crm-bg-dark="true"] input:not([type="color"]),
+html[data-crm-bg-dark="true"] select,
+html[data-crm-bg-dark="true"] textarea {
+  color: #f8fafc !important;
+  background-color: var(--crm-surface-muted) !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+
+html[data-crm-bg-dark="true"] .text-blue-600,
+html[data-crm-bg-dark="true"] .text-blue-700 {
+  color: #93c5fd !important;
+}
+
+html[data-crm-bg-dark="true"][data-crm-theme-customized="true"] .text-blue-600,
+html[data-crm-bg-dark="true"][data-crm-theme-customized="true"] .text-blue-700 {
+  color: var(--crm-primary) !important;
 }
 
 .glow-pill-emerald {
@@ -113,12 +408,10 @@ body {
 
 /* Shimmer overlay effect */
 .shimmer-gradient {
-  background: linear-gradient(
-    90deg,
-    rgba(255, 255, 255, 0) 0%,
-    rgba(255, 255, 255, 0.4) 50%,
-    rgba(255, 255, 255, 0) 100%
-  );
+  background: linear-gradient(90deg,
+      rgba(255, 255, 255, 0) 0%,
+      rgba(255, 255, 255, 0.4) 50%,
+      rgba(255, 255, 255, 0) 100%);
   background-size: 200% 100%;
   animation: shimmer 2.5s infinite;
 }
@@ -137,13 +430,16 @@ body {
   width: 6px;
   height: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   background: rgba(148, 163, 184, 0.35);
   border-radius: 9999px;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(100, 116, 139, 0.55);
 }
@@ -152,6 +448,14 @@ body {
    Print Optimization & Document Typography Styles
    ========================================================================= */
 @media print {
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   /* Hide all interactive app chrome, navigation bars, and buttons */
   header,
   nav,
@@ -167,10 +471,12 @@ body {
   body.invoice-modal-open * {
     visibility: hidden;
   }
+
   body.invoice-modal-open #invoice-printable-sheet,
   body.invoice-modal-open #invoice-printable-sheet * {
     visibility: visible;
   }
+
   body.invoice-modal-open #invoice-printable-sheet {
     position: absolute !important;
     left: 0 !important;
@@ -182,9 +488,18 @@ body {
   }
 
   /* Document body reset for crisp printing */
-  html, body {
+  html,
+  body,
+  html[data-crm-bg-dark="true"] .bg-white,
+  html[data-crm-bg-dark="true"] .text-slate-900,
+  html[data-crm-bg-dark="true"] .text-slate-800,
+  html[data-crm-bg-dark="true"] .text-slate-700 {
     background: #ffffff !important;
     color: #0f172a !important;
+  }
+
+  html,
+  body {
     font-size: 10pt !important;
     line-height: 1.4 !important;
     margin: 0 !important;
@@ -208,7 +523,8 @@ body {
   }
 
   /* Avoid awkward page breaks */
-  tr, .print-avoid-break {
+  tr,
+  .print-avoid-break {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
   }
@@ -219,7 +535,8 @@ body {
     border-collapse: collapse !important;
   }
 
-  th, td {
+  th,
+  td {
     border-bottom: 1px solid #e2e8f0 !important;
   }
 
@@ -228,4 +545,3 @@ body {
     size: auto;
   }
 }
-

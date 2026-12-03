@@ -3,6 +3,8 @@
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { SearchableManagerSelect } from '@/components/ui/SearchableManagerSelect';
 import {
@@ -507,8 +509,39 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
     </div>
   );
 
+  const projectExportColumns: ExportColumn<ProjectData>[] = useMemo(
+    () => [
+      { header: 'Code', accessor: (p) => p.code, widthWeight: 1.0 },
+      { header: 'Project Name', accessor: (p) => p.name, widthWeight: 2.0 },
+      { header: 'Client', accessor: (p) => p.organization?.name || '-', widthWeight: 1.6 },
+      { header: 'Manager', accessor: (p) => p.manager?.name || 'Unassigned', widthWeight: 1.3 },
+      { header: 'Billable Type', accessor: (p) => p.billableType.replace(/_/g, ' '), widthWeight: 1.3 },
+      { header: 'Status', accessor: (p) => p.status.replace(/_/g, ' '), widthWeight: 1.1 },
+      {
+        header: 'Budget',
+        accessor: (p) => formatExportCurrency(p.budget),
+        widthWeight: 1.1,
+        align: 'right',
+      },
+      {
+        header: 'Milestones',
+        accessor: (p) => {
+          const done = p.milestones.filter((m) => m.status === 'COMPLETED').length;
+          return `${done}/${p.milestones.length} completed`;
+        },
+        widthWeight: 1.2,
+      },
+      {
+        header: 'Target End',
+        accessor: (p) => formatExportDate(p.targetEndDate),
+        widthWeight: 1.1,
+      },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {/* Toast Notification */}
       {toast && (
         <div
@@ -553,19 +586,28 @@ export function ProjectsClient({ initialProjects, organizations, managers }: Pro
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => openNewProjectModal()}
-          className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-colors inline-flex items-center gap-1.5 self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Project</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ExportRecordsMenu
+            filename="projects-records"
+            title="Projects & Delivery Portfolio"
+            subtitle={`Tab: ${activeTab}`}
+            columns={projectExportColumns}
+            rows={filteredProjects}
+          />
+          <button
+            type="button"
+            onClick={() => openNewProjectModal()}
+            className="bg-purple-600 hover:bg-purple-700 text-white font-semibold text-xs px-4 py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Project</span>
+          </button>
+        </div>
       </div>
 
       {/* Compact 4-Card Summary Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 animate-stagger">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 crm-card-hover">
           <div className="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
             <span>Total Budget</span>
             <DollarSign className="w-4 h-4 text-purple-600" />

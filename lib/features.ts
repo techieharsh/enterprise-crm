@@ -9,6 +9,7 @@ export const FEATURES = {
   campaigns: false,
   workflows: false,
   demoQuickLogin: false,
+  demoRoleSwitcher: false,
 } as const;
 
 export type FeatureKey = keyof typeof FEATURES;

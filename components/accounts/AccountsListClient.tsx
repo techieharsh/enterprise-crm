@@ -4,6 +4,8 @@ import React, { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { formatCurrency } from '@/lib/utils';
+import { formatExportCurrency, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { 
   Building2, 
   Search, 
@@ -334,6 +336,40 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
     );
   };
 
+  const accountExportColumns: ExportColumn<Organization>[] = useMemo(
+    () => [
+      { header: 'Organization', accessor: (a) => a.name, widthWeight: 2.0 },
+      { header: 'Tier', accessor: (a) => a.tier.replace('TIER_', '').replace('_', ' '), widthWeight: 1.2 },
+      { header: 'Industry', accessor: (a) => a.industry || '-', widthWeight: 1.5 },
+      { header: 'Location', accessor: (a) => [a.city, a.country].filter(Boolean).join(', ') || '-', widthWeight: 1.4 },
+      {
+        header: 'Primary Contact',
+        accessor: (a) => {
+          const c = a.contacts.find((x) => x.isPrimary) || a.contacts[0];
+          return c ? `${c.firstName} ${c.lastName}` : '-';
+        },
+        widthWeight: 1.4,
+      },
+      {
+        header: 'Contact Email',
+        accessor: (a) => {
+          const c = a.contacts.find((x) => x.isPrimary) || a.contacts[0];
+          return c ? c.email : '-';
+        },
+        widthWeight: 1.7,
+      },
+      { header: 'Account Manager', accessor: (a) => a.accountManager?.name || 'Unassigned', widthWeight: 1.3 },
+      { header: 'Projects', accessor: (a) => a.projects.length, widthWeight: 0.8, align: 'center' },
+      {
+        header: 'Total Invoiced',
+        accessor: (a) => formatExportCurrency(a.invoices.reduce((s, inv) => s + inv.totalAmount, 0)),
+        widthWeight: 1.2,
+        align: 'right',
+      },
+    ],
+    []
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       {toast && (
@@ -364,18 +400,27 @@ export function AccountsListClient({ initialAccounts }: AccountsListClientProps)
           </p>
         </div>
 
-        <button
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add Client Organization</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ExportRecordsMenu
+            filename="client-accounts-records"
+            title="Client Accounts Directory"
+            subtitle={`Tier Filter: ${selectedTier}`}
+            columns={accountExportColumns}
+            rows={sortedAccounts}
+          />
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-blue hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add Client Organization</span>
+          </button>
+        </div>
       </div>
 
       {/* Account Portfolio Intelligence Ribbon */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-stagger">
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium crm-card-hover">
           <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
             <span>Enterprise (Tier 1)</span>
             <ShieldCheck className="w-4 h-4 text-purple-600" />

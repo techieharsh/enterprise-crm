@@ -47,11 +47,11 @@ test.describe('Authentication & Access Control Flow', () => {
     await expect(page).toHaveURL('/');
     await expect(page.locator('h1')).toContainText('Welcome back, Alex');
 
-    // Verify sidebar displays role and user menu displays role switcher
+    // Verify sidebar displays role and user menu hides demo role switcher
     await expect(page.locator('aside').first()).toContainText(/Super Administrator/i);
     await page.getByLabel('Open user menu').click();
-    const roleSelect = page.getByLabel('Active Team Role Switcher');
-    await expect(roleSelect).toHaveValue('alex.vance@company.com');
+    await expect(page.getByText(/Switch Role \(Demo\)/i)).toHaveCount(0);
+    await expect(page.getByLabel('Active Team Role Switcher')).toHaveCount(0);
   });
 
   test('should log in as Client with email and password and redirect to Client Portal', async ({ page }) => {
@@ -71,19 +71,20 @@ test.describe('Authentication & Access Control Flow', () => {
     await expect(page.getByText(/Client Service Portal/i)).toBeVisible();
   });
 
-  test('should switch roles via user menu and enforce permission access', async ({ page }) => {
+  test('should hide demo role switcher in user menu and enforce permission access per role', async ({ page }) => {
     await loginAs(page, TEST_USERS.superAdmin.email);
     await page.goto('/');
     await page.waitForLoadState('networkidle');
 
     await page.getByLabel('Open user menu').click();
-    const roleSelect = page.getByLabel('Active Team Role Switcher');
-    await expect(roleSelect).toBeVisible();
+    await expect(page.getByText(/Switch Role \(Demo\)/i)).toHaveCount(0);
+    await expect(page.getByLabel('Active Team Role Switcher')).toHaveCount(0);
 
-    // Switch to Sarah Jenkins (Sales Manager)
-    await roleSelect.selectOption('sarah.j@company.com');
+    // Log in as Sarah Jenkins (Sales Manager) and verify Sales Manager RBAC
+    await loginAs(page, TEST_USERS.salesManager.email);
+    await page.goto('/');
+    await page.waitForLoadState('networkidle');
 
-    // Verify page reloaded with Sarah Jenkins session and Sales Manager RBAC
     const sidebar = page.locator('aside').first();
     await expect(sidebar).toContainText('Sales VP & Manager');
     await expect(sidebar.getByRole('link', { name: 'Deals' })).toBeVisible();

@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatDate } from '@/lib/utils';
+import { formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { SearchableClientSelect, ClientOption } from '@/components/ui/SearchableClientSelect';
 import { 
   LifeBuoy, 
@@ -128,6 +130,20 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
   const criticalTickets = tickets.filter((t) => t.priority === 'CRITICAL');
   const resolvedTickets = tickets.filter((t) => t.status === 'RESOLVED' || t.status === 'CLOSED');
 
+  const ticketExportColumns: ExportColumn<Ticket>[] = useMemo(
+    () => [
+      { header: 'Ticket #', accessor: (t) => t.ticketNumber, widthWeight: 1.1 },
+      { header: 'Subject', accessor: (t) => t.subject, widthWeight: 2.0 },
+      { header: 'Client', accessor: (t) => t.organization?.name || '-', widthWeight: 1.5 },
+      { header: 'Category', accessor: (t) => t.category, widthWeight: 1.1 },
+      { header: 'Priority', accessor: (t) => t.priority, widthWeight: 1.0 },
+      { header: 'Status', accessor: (t) => t.status, widthWeight: 1.0 },
+      { header: 'Assigned To', accessor: (t) => t.assignedTo?.name || 'Unassigned', widthWeight: 1.2 },
+      { header: 'Created', accessor: (t) => formatExportDate(t.createdAt), widthWeight: 1.1 },
+    ],
+    []
+  );
+
   return (
     <div className="space-y-6 animate-fade-in">
       {toast && (
@@ -158,17 +174,26 @@ export function TicketsClient({ initialTickets, organizations }: TicketsClientPr
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-indigo hover:shadow-lg transition-all transform hover:-translate-y-0.5 cursor-pointer w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>New Support Ticket</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <ExportRecordsMenu
+            filename="support-tickets-records"
+            title="Helpdesk & SLA Tickets"
+            subtitle="Support Queue & SLA Records"
+            columns={ticketExportColumns}
+            rows={tickets}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-700 hover:to-orange-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-glow-indigo hover:shadow-lg transition-all transform hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>New Support Ticket</span>
+          </button>
+        </div>
       </div>
 
       {/* Support Intelligence Ribbon */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-stagger">
         <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-premium">
           <div className="flex items-center justify-between text-slate-400 text-xs font-semibold mb-1">
             <span>Open Incidents</span>

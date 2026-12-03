@@ -1,8 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { formatCurrency, formatDate } from '@/lib/utils';
+import { formatExportCurrency, formatExportDate, ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import { Clock, Plus, Trash2, CheckCircle2, User, Briefcase, Calendar, X, Loader2 } from 'lucide-react';
 import { SearchableTaskSelect, TaskOption } from '@/components/ui/SearchableTaskSelect';
 import { SearchableStaffSelect } from '@/components/ui/SearchableManagerSelect';
@@ -109,8 +111,28 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
     .filter((e) => e.billable)
     .reduce((sum, e) => sum + e.hours * e.hourlyRate, 0);
 
+  const timesheetExportColumns: ExportColumn<TimeEntry>[] = useMemo(
+    () => [
+      { header: 'Team Member', accessor: (e) => e.user?.name || '-', widthWeight: 1.3 },
+      { header: 'Department', accessor: (e) => e.user?.department || '-', widthWeight: 1.2 },
+      { header: 'Client', accessor: (e) => e.task?.project?.organization?.name || '-', widthWeight: 1.5 },
+      { header: 'Project', accessor: (e) => e.task?.project?.name || '-', widthWeight: 1.5 },
+      { header: 'Task', accessor: (e) => e.task?.title || '-', widthWeight: 1.6 },
+      { header: 'Hours', accessor: (e) => e.hours, widthWeight: 0.7, align: 'right' },
+      {
+        header: 'Value',
+        accessor: (e) => formatExportCurrency(e.hours * e.hourlyRate),
+        widthWeight: 1.1,
+        align: 'right',
+      },
+      { header: 'Date', accessor: (e) => formatExportDate(e.date), widthWeight: 1.0 },
+      { header: 'Status', accessor: (e) => e.status, widthWeight: 0.9 },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-semibold px-4 py-2.5 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in">
           <span className="flex items-center gap-2">
@@ -133,13 +155,22 @@ export function TimesheetsClient({ initialEntries, tasks, users }: TimesheetsCli
           </p>
         </div>
 
-        <button
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all cursor-pointer w-fit"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Log Billable Hours</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <ExportRecordsMenu
+            filename="timesheets-records"
+            title="Time Tracking & Billable Hours"
+            subtitle="Engineering & Consulting Time Ledger"
+            columns={timesheetExportColumns}
+            rows={entries}
+          />
+          <button
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-md transition-all active:scale-[0.98] cursor-pointer w-fit"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Log Billable Hours</span>
+          </button>
+        </div>
       </div>
 
       {/* Metrics */}

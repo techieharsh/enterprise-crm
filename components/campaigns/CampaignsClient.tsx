@@ -2,6 +2,8 @@
 
 import React, { useState, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
+import { ExportColumn } from '@/lib/export';
+import { ExportRecordsMenu } from '@/components/ui/ExportRecordsMenu';
 import {
   MailCheck,
   Plus,
@@ -262,8 +264,22 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
     }
   };
 
+  const campaignExportColumns: ExportColumn<CampaignData>[] = useMemo(
+    () => [
+      { header: 'Campaign Name', accessor: (c) => c.name, widthWeight: 2.0 },
+      { header: 'Type', accessor: (c) => c.type, widthWeight: 1.2 },
+      { header: 'Target Segment', accessor: (c) => SEGMENT_LABELS[c.targetSegment] || c.targetSegment, widthWeight: 1.4 },
+      { header: 'Status', accessor: (c) => c.status, widthWeight: 1.0 },
+      { header: 'Audience', accessor: (c) => c.audienceCount, widthWeight: 0.9, align: 'right' },
+      { header: 'Sent', accessor: (c) => c.sentCount, widthWeight: 0.8, align: 'right' },
+      { header: 'Opens', accessor: (c) => c.openCount, widthWeight: 0.8, align: 'right' },
+      { header: 'Clicks', accessor: (c) => c.clickCount, widthWeight: 0.8, align: 'right' },
+    ],
+    []
+  );
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 animate-fade-in">
       {toast && (
         <div
           className={`border text-xs font-semibold px-4 py-3 rounded-2xl flex items-center justify-between shadow-sm ${
@@ -304,14 +320,23 @@ export function CampaignsClient({ initialCampaigns }: CampaignsClientProps) {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowCreateModal(true)}
-          className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-colors self-start sm:self-auto cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          New Campaign
-        </button>
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <ExportRecordsMenu
+            filename="campaigns-records"
+            title="Campaigns & Drip Sequences"
+            subtitle={`Status Filter: ${statusFilter}`}
+            columns={campaignExportColumns}
+            rows={filteredCampaigns}
+          />
+          <button
+            type="button"
+            onClick={() => setShowCreateModal(true)}
+            className="inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs transition-all active:scale-[0.98] cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            New Campaign
+          </button>
+        </div>
       </div>
 
       {/* Summary KPIs */}
