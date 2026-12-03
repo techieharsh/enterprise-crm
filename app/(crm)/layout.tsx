@@ -20,6 +20,7 @@ export default async function CRMLayout({
 
   return (
     <CRMShell
+      currentUserId={session.id}
       currentRole={session.role}
       currentUserName={session.name}
       currentUserEmail={session.email}

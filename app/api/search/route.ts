@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { FEATURES } from '@/lib/features';
+import { getOptionalSession } from '@/lib/auth';
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getOptionalSession();
+    if (!session || session.role === 'CLIENT_USER') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const { searchParams } = new URL(req.url);
     const query = searchParams.get('q')?.trim() || '';
 

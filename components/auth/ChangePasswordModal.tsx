@@ -5,6 +5,7 @@ import { FEATURES } from '@/lib/features';
 import { Modal } from '@/components/ui/Modal';
 import { validateChangePasswordForm, hasErrors, FieldErrors } from '@/lib/validation';
 import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
+import { notifyAuthChange } from '@/components/auth/SessionGuard';
 import { 
   Lock, 
   KeyRound, 
@@ -98,6 +99,7 @@ export function ChangePasswordModal({
 
       // Ensure session is cleared and redirect to login page automatically
       await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+      notifyAuthChange('password_changed');
       setTimeout(() => {
         onClose();
         window.location.href = '/login?passwordChanged=1';

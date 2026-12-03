@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import fs from 'fs';
 import path from 'path';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 import { ROLE_CONFIGS, UserRole } from '@/lib/permissions';
 
 const PERMISSIONS_FILE = path.join(process.cwd(), 'prisma', 'permissions.json');
@@ -30,13 +30,20 @@ function savePermissions(perms: Record<string, string[]>): void {
 }
 
 export async function GET() {
+  const session = await getOptionalSession();
+  if (!session) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
   const perms = loadPermissions();
   return NextResponse.json({ permissions: perms });
 }
 
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (session.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
         { error: 'Unauthorized: Only Super Administrators can customize role permissions.' },

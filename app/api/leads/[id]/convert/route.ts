@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 import { isRouteAllowedDynamic } from '@/lib/permissions-server';
 
 const FREE_EMAIL_DOMAINS = new Set([
@@ -21,7 +21,10 @@ export async function POST(
   { params }: { params: { id: string } }
 ) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (!isRouteAllowedDynamic(session.role, '/leads')) {
       return NextResponse.json({ error: 'Permission denied for Leads module' }, { status: 403 });
     }

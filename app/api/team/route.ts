@@ -1,10 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 import { isValidEmail, isValidPhone } from '@/lib/validation';
 
 export async function GET(req: NextRequest) {
   try {
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const employees = await prisma.user.findMany({
       where: { role: { not: 'CLIENT_USER' } },
       include: {
@@ -28,7 +32,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (session.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
         { error: 'Unauthorized: Only Super Administrators can onboard new employees.' },
@@ -105,7 +112,10 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (session.role !== 'SUPER_ADMIN') {
       return NextResponse.json(
         { error: 'Unauthorized: Only Super Administrators can offboard employees.' },

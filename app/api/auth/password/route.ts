@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 
 export async function PATCH(req: NextRequest) {
   return handlePasswordUpdate(req);
@@ -12,7 +12,7 @@ export async function POST(req: NextRequest) {
 
 async function handlePasswordUpdate(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
     if (!session || !session.id) {
       return NextResponse.json(
         { error: 'Unauthorized: Active user session required to update password.' },

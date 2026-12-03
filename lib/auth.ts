@@ -1,63 +1,83 @@
 import { cookies } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { prisma } from './prisma';
-import { UserRole, AuthSession, ROLE_CONFIGS, isRouteAllowed } from './permissions';
+import { UserRole, AuthSession } from './permissions';
+import {
+  SESSION_COOKIE_NAME,
+  verifySessionToken,
+  SessionVerifyReason,
+} from './session-token';
 
 export * from './permissions';
 
-export async function getCurrentSession(): Promise<AuthSession> {
+export interface SessionLookupResult {
+  session: AuthSession | null;
+  reason?: SessionVerifyReason | 'user_inactive' | 'user_not_found';
+}
+
+/**
+ * Resolves the authenticated session from the signed `auth_session` cookie
+ * without ever falling back to a default/admin user.
+ */
+export async function getSessionStatus(): Promise<SessionLookupResult> {
   try {
     const cookieStore = cookies();
-    const sessionCookie = cookieStore.get('auth_session');
+    const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME);
 
-    if (sessionCookie && sessionCookie.value) {
-      const parsed = JSON.parse(decodeURIComponent(sessionCookie.value));
-      const user = await prisma.user.findUnique({
-        where: { id: parsed.id },
-        include: { clientAccess: { include: { organization: true } } },
-      });
-
-      if (user) {
-        return {
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          role: user.role as UserRole,
-          department: user.department,
-          title: user.title,
-          organizationId: user.clientAccess?.organizationId,
-          organizationName: user.clientAccess?.organization?.name,
-        };
-      }
+    const verification = await verifySessionToken(sessionCookie?.value);
+    if (!verification.valid) {
+      return { session: null, reason: verification.reason };
     }
-  } catch (err) {
-    // fallback
-  }
 
-  // Default to Super Admin Alex Vance if no cookie is set
-  const defaultUser = await prisma.user.findFirst({
-    where: { role: 'SUPER_ADMIN' },
-    include: { clientAccess: { include: { organization: true } } },
-  });
+    const user = await prisma.user.findUnique({
+      where: { id: verification.payload.id },
+      include: { clientAccess: { include: { organization: true } } },
+    });
 
-  if (!defaultUser) {
+    if (!user) {
+      return { session: null, reason: 'user_not_found' };
+    }
+
+    if (user.status !== 'ACTIVE') {
+      return { session: null, reason: 'user_inactive' };
+    }
+
     return {
-      id: 'demo-admin',
-      name: 'Alex Vance',
-      email: 'alex.vance@company.com',
-      role: 'SUPER_ADMIN',
-      department: 'Executive',
-      title: 'CEO & Co-Founder',
+      session: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role as UserRole,
+        department: user.department,
+        title: user.title,
+        organizationId: user.clientAccess?.organizationId || null,
+        organizationName: user.clientAccess?.organization?.name || null,
+      },
     };
+  } catch {
+    return { session: null, reason: 'invalid' };
   }
+}
 
-  return {
-    id: defaultUser.id,
-    name: defaultUser.name,
-    email: defaultUser.email,
-    role: defaultUser.role as UserRole,
-    department: defaultUser.department,
-    title: defaultUser.title,
-    organizationId: defaultUser.clientAccess?.organizationId,
-    organizationName: defaultUser.clientAccess?.organization?.name,
-  };
+/**
+ * Returns the authenticated user session for API route handlers, or null if unauthenticated.
+ */
+export async function getOptionalSession(): Promise<AuthSession | null> {
+  const { session } = await getSessionStatus();
+  return session;
+}
+
+/**
+ * Returns the authenticated user session for Server Components/Pages.
+ * Redirects unauthenticated or expired sessions to `/login`.
+ */
+export async function getCurrentSession(): Promise<AuthSession> {
+  const { session, reason } = await getSessionStatus();
+  if (!session) {
+    if (reason === 'idle_timeout' || reason === 'expired') {
+      redirect(`/login?reason=${reason}`);
+    }
+    redirect('/login');
+  }
+  return session;
 }

@@ -27,9 +27,10 @@ export default async function ClientPortalLayout({
     <div className="min-h-screen flex flex-col bg-slate-100/70">
       <PortalHeaderNav
         organizations={organizations}
+        sessionUserId={session.id}
         sessionName={session.name}
         sessionRole={session.role}
-        defaultOrgId={session.organizationId || organizations[0]?.id}
+        defaultOrgId={isClientUser ? (session.organizationId || undefined) : (session.organizationId || organizations[0]?.id)}
       />
 
       <main className="flex-1 p-4 sm:p-8 max-w-7xl mx-auto w-full">

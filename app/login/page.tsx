@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { FEATURES } from '@/lib/features';
 import { validateLoginForm, hasErrors, FieldErrors } from '@/lib/validation';
 import { FormFieldError, RequiredMark } from '@/components/ui/FormFieldError';
+import { notifyAuthChange } from '@/components/auth/SessionGuard';
 import {
   Building2,
   ShieldCheck,
@@ -34,8 +35,15 @@ export default function LoginPage() {
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
+      const reason = params.get('reason');
       if (params.get('passwordChanged') === '1') {
         setNotice('Your password has been updated and you were signed out. Please log in with your new password.');
+      } else if (reason === 'idle_timeout') {
+        setNotice('Your session timed out due to inactivity or device sleep/screen lock. Please sign in again.');
+      } else if (reason === 'session_expired' || reason === 'expired') {
+        setNotice('Your session has expired. Please sign in again to continue.');
+      } else if (reason === 'logged_out') {
+        setNotice('You have been signed out securely.');
       }
     }
   }, []);
@@ -88,6 +96,7 @@ export default function LoginPage() {
         throw new Error(data.error || 'Failed to authenticate');
       }
 
+      notifyAuthChange('login', data.user?.id, data.user?.role);
       router.push(data.redirectUrl || '/');
       router.refresh();
     } catch (err: any) {

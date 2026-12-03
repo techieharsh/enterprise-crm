@@ -4,9 +4,11 @@ import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Sidebar } from '@/components/layout/Sidebar';
+import { SessionGuard } from '@/components/auth/SessionGuard';
 import { UserRole } from '@/lib/permissions';
 
 interface CRMShellProps {
+  currentUserId: string;
   currentRole: UserRole;
   currentUserName: string;
   currentUserEmail: string;
@@ -18,6 +20,7 @@ interface CRMShellProps {
 const SIDEBAR_STORAGE_KEY = 'crm_sidebar_collapsed';
 
 export function CRMShell({
+  currentUserId,
   currentRole,
   currentUserName,
   currentUserEmail,
@@ -60,6 +63,7 @@ export function CRMShell({
 
   return (
     <div className="min-h-screen flex bg-slate-50">
+      <SessionGuard userId={currentUserId} userRole={currentRole} />
       <Sidebar
         currentRole={currentRole}
         allowedRoutes={allowedRoutes}

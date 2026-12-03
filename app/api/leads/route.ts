@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 import { isRouteAllowedDynamic } from '@/lib/permissions-server';
 import { normalizeLeadSource, normalizeLeadStatus } from '@/lib/leads';
 
@@ -9,7 +9,10 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 // GET all leads (with optional status, source, or search query filters)
 export async function GET(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (!isRouteAllowedDynamic(session.role, '/leads')) {
       return NextResponse.json({ error: 'Permission denied for Leads module' }, { status: 403 });
     }
@@ -50,7 +53,10 @@ export async function GET(req: NextRequest) {
 // CREATE a new lead
 export async function POST(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (!isRouteAllowedDynamic(session.role, '/leads')) {
       return NextResponse.json({ error: 'Permission denied for Leads module' }, { status: 403 });
     }
@@ -118,7 +124,10 @@ export async function POST(req: NextRequest) {
 // UPDATE an existing lead (qualification status or details)
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (!isRouteAllowedDynamic(session.role, '/leads')) {
       return NextResponse.json({ error: 'Permission denied for Leads module' }, { status: 403 });
     }
@@ -204,7 +213,10 @@ export async function PATCH(req: NextRequest) {
 // DELETE a lead
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     if (!isRouteAllowedDynamic(session.role, '/leads')) {
       return NextResponse.json({ error: 'Permission denied for Leads module' }, { status: 403 });
     }

@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
-import { getCurrentSession } from '@/lib/auth';
+import { getOptionalSession } from '@/lib/auth';
 import { isValidEmail } from '@/lib/validation';
 
 // GET all accounts
 export async function GET() {
   try {
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const accounts = await prisma.organization.findMany({
       include: {
         contacts: true,
@@ -22,7 +26,10 @@ export async function GET() {
 // CREATE account
 export async function POST(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const body = await req.json();
     const { name, domain, industry, tier, annualRevenue, phone, city, country, contactName, contactEmail } = body;
 
@@ -128,7 +135,10 @@ export async function POST(req: NextRequest) {
 // UPDATE account
 export async function PATCH(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const body = await req.json();
     const { id, name, industry, tier, annualRevenue, status, city, country } = body;
 
@@ -182,7 +192,10 @@ export async function PATCH(req: NextRequest) {
 // DELETE account
 export async function DELETE(req: NextRequest) {
   try {
-    const session = await getCurrentSession();
+    const session = await getOptionalSession();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
 

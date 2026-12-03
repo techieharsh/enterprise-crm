@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import { ThemeColorPicker } from '@/components/theme/ThemeColorPicker';
+import { SessionGuard, notifyAuthChange } from '@/components/auth/SessionGuard';
 import { FEATURES } from '@/lib/features';
 
 export interface OrgOption {
@@ -27,6 +28,7 @@ export interface OrgOption {
 
 interface PortalHeaderNavProps {
   organizations: OrgOption[];
+  sessionUserId: string;
   sessionName?: string | null;
   sessionRole?: string;
   defaultOrgId?: string;
@@ -34,6 +36,7 @@ interface PortalHeaderNavProps {
 
 export function PortalHeaderNav({
   organizations,
+  sessionUserId,
   sessionName,
   sessionRole,
   defaultOrgId,
@@ -84,8 +87,19 @@ export function PortalHeaderNav({
         .toUpperCase()
     : 'CL';
 
+  const handlePortalLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network error and still redirect
+    }
+    notifyAuthChange('logout');
+    window.location.replace('/login');
+  };
+
   return (
     <>
+      <SessionGuard userId={sessionUserId} userRole={sessionRole || 'CLIENT_USER'} />
       <div className="sticky top-0 z-40 print:hidden shadow-xs">
       {/* Top Client Portal Bar */}
       <header className="h-16 bg-slate-900 border-b border-slate-800 text-white px-4 sm:px-6 flex items-center justify-between">
@@ -229,14 +243,15 @@ export function PortalHeaderNav({
               <span className="hidden sm:inline">Password</span>
             </button>
 
-            <Link
-              href="/api/auth/logout"
+            <button
+              type="button"
+              onClick={handlePortalLogout}
               title="Sign out of Client Portal"
-              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-semibold"
+              className="p-1.5 rounded-lg text-slate-400 hover:text-red-400 hover:bg-slate-800 transition-colors flex items-center gap-1 text-xs font-semibold cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span className="hidden lg:inline">Logout</span>
-            </Link>
+            </button>
           </div>
         </div>
       </header>

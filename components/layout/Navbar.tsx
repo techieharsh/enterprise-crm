@@ -31,6 +31,7 @@ import { UserRole, ROLE_CONFIGS } from '@/lib/permissions';
 import { FEATURES } from '@/lib/features';
 import { ChangePasswordModal } from '@/components/auth/ChangePasswordModal';
 import { ThemeColorPicker } from '@/components/theme/ThemeColorPicker';
+import { notifyAuthChange } from '@/components/auth/SessionGuard';
 
 interface NavbarProps {
   currentRole?: string;
@@ -191,11 +192,11 @@ export function Navbar({
   const handleLogout = async () => {
     try {
       await fetch('/api/auth/logout', { method: 'POST' });
-      router.push('/login');
-      router.refresh();
     } catch {
-      window.location.href = '/login';
+      // ignore network error and still redirect to login
     }
+    notifyAuthChange('logout');
+    window.location.replace('/login');
   };
 
   const initials = (currentUserName || 'User')
